@@ -69,9 +69,37 @@ def get(url: str, **kw) -> requests.Response:
 
 
 # ---------- IMD ----------
-def latest_bulletin_url() -> str:
-    html = get(CYCLONE_PAGE).text
-    links = re.findall(r'href=["\']([^"\']+\.pdf)["\']', html, re.I)
+DEBUG = ROOT / "data" / "debug_imd.txt"
+TIMES = ["2330", "2030", "1730", "1430", "1130", "0830", "0530", "0230"]
+
+
+def guess_bulletin_url(last_no: int) -> str | None:
+    """IMD file names follow two patterns; try the next few numbers over today and yesterday."""
+    now = datetime.now(IST)
+    days = [now - timedelta(days=k) for k in (0, 1)]
+    fails = 0
+    for no in range(last_no + 4, last_no, -1):
+        for d in days:
+            ds = d.strftime("%d%b%Y")
+            for hhmm in TIMES:
+                for url in (f"https://mausam.imd.gov.in/backend/assets/cyclone_pdf/{no}__National_Bulletin_No_{no}-{ds}_{hhmm}IST.pdf",
+                            f"https://mausam.imd.gov.in/Forecast/marquee_data/{no}.%20National%20Bulletin%20No%20{no}-{ds}_{hhmm}IST.pdf"):
+                    try:
+                        r = requests.head(url, headers=UA, timeout=6, allow_redirects=True)
+                        if r.ok and "pdf" in r.headers.get("content-type", "").lower():
+                            return url
+                    except requests.RequestException:
+                        fails += 1
+                        if fails > 6:  # IMD unreachable from here; stop probing
+                            return None
+    return None
+
+
+def latest_bulletin_url(last_no: int = 0) -> str:
+    r = get(CYCLONE_PAGE)
+    html = r.text
+    links = re.findall(r'["\']([^"\'<>]+?\.pdf)["\']', html, re.I)
+    DEBUG.write_text(f"status {r.status_code} bytes {len(html)}\n" + "\n".join(sorted(set(links))[:200]) + "\n")
     best, best_key = None, None
     for href in links:
         name = requests.utils.unquote(href)
@@ -84,8 +112,11 @@ def latest_bulletin_url() -> str:
         key = (when, no)  # newest issue first, bulletin number breaks ties
         if best_key is None or key > best_key:
             best, best_key = urljoin(CYCLONE_PAGE, href.replace(" ", "%20")), key
+    guess = guess_bulletin_url(max(last_no, best_key[1] if best_key else 0))
+    if guess and (not best or int(re.search(r"No[ _.%20]*(\d+)", requests.utils.unquote(guess)).group(1)) > best_key[1]):
+        return guess
     if not best:
-        raise RuntimeError("no National Bulletin PDF link on the IMD cyclone page")
+        raise RuntimeError("no National Bulletin PDF found on the IMD page or by file name")
     return best
 
 
@@ -244,7 +275,7 @@ def main() -> int:
     today = datetime.now(MVT).date().isoformat()
 
     try:
-        url = latest_bulletin_url()
+        url = latest_bulletin_url(int(data.get("system", {}).get("bulletin") or 0))
         b = parse_bulletin(pdf_text(url))
         b["system"]["pdf"] = url
         prev = data.get("system", {})
