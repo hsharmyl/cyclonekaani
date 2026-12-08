@@ -109,6 +109,21 @@ tr:last-child td{border-bottom:0}
 .cpa .r.row{cursor:pointer;transition:background 150ms var(--ease)}.cpa .r.row:hover{background:var(--bg-subtle)}
 @media(max-width:600px){.cpa .r{grid-template-columns:minmax(0,1fr) auto}.cpa .r .nm{grid-column:1;grid-row:1}.cpa .r .st{grid-column:2;grid-row:1}.cpa .r .tl2{grid-column:1/-1;grid-row:2}.cpa .say{grid-column:1/-1}.cpa .ax{grid-template-columns:minmax(0,1fr)}.cpa .ax>div{grid-column:1/-1}.cpa .ax .lbl{display:none}}
 </style>
+<style>
+.ws{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:center}
+.ws video{width:100%;aspect-ratio:9/16;max-height:70vh;border-radius:12px;background:#fafafa;display:block;object-fit:contain}
+.ws p{margin:0 0 8px;max-width:60ch;color:var(--ink-2)}
+@media(max-width:600px){.ws{grid-template-columns:minmax(0,1fr)}.ws video{max-height:72vh;justify-self:center;width:auto;max-width:100%}}
+</style>
+<section class="card ws">
+  <video id="wsv" src="media/wind-scale.mp4" poster="media/wind-scale.jpg" muted loop playsinline preload="metadata" aria-label="Animation: what each wind speed does to an island, from light breeze to cyclone"></video>
+  <div>
+    <h2>What these winds feel like</h2>
+    <p id="wsPeak">IMD expects Kaani's strongest winds near the centre at 110 to 120 km/h, gusting 130.</p>
+    <p style="font-size:13px;color:var(--muted)">Atolls further from the centre get less. The bars below show how close the centre comes to each one.</p>
+  </div>
+</section>
+
 <section class="card">
   <h2>When the storm reaches each atoll</h2>
   <div class="key"><span><i class="k1"></i>Storm centre within 100 km</span><span><i class="k2"></i>Within 200 km</span><span><i class="k3"></i>Closest point</span></div>
@@ -224,6 +239,7 @@ function load(d){
   const r10=x=>Math.max(10,Math.round(x/10)*10);
   $('lede').textContent=`IMD: centre passes within about ${r10(top.cpa.d)} km of ${top.isle} (${top.atoll}) on ${fmt(top.cpa.t).replace(',',' at')}, about ${r10(male.cpa.d)} km from Malé.`;
   table();warnings();matrix();legend();days();tide();notices();
+  {const pk=TR.reduce((m,p)=>vmaxOf(p)>vmaxOf(m)?p:m,TR[0]);$('wsPeak').textContent=`IMD expects ${d.system.name?d.system.name[0]+d.system.name.slice(1).toLowerCase()+"'s":'the storm\'s'} strongest winds near the centre at ${pk.w} km/h, gusting ${pk.g}, around ${fmtS(pk.t)}.`}
   const iss=parseT(d.system.issued);
   $('src').textContent=`IMD National Bulletin No. ${d.system.bulletin} (${d.system.id}), issued ${fmtS(iss)} Maldives time${d.fetched_at?', fetched '+fmtS(parseT(d.fetched_at)):''}. `+(grid?'Wind streaks: IMD centre and intensity near the storm, Open-Meteo model elsewhere. ':'Wind streaks modelled from the IMD centre and intensity. ')+'Not an official warning: follow the Maldives Meteorological Service and NDMA.';
   const now=Date.now();cur=clamp(now>T0&&now<TE?now:OBS,T0,TE);
@@ -440,6 +456,7 @@ $('play').addEventListener('click',()=>{
 slider.addEventListener('input',()=>{outro=false;cur=T0+(TE-T0)*slider.value/1000;aria();redraw()});
 new ResizeObserver(()=>{size();lastCam='';redraw()}).observe(stage);
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible)redraw()}).observe(stage);
+{const v=$('wsv');if(reduced){v.controls=true}else{new IntersectionObserver(es=>{if(es[0].isIntersecting)v.play().catch(()=>{v.controls=true});else v.pause()},{threshold:.4}).observe(v)}}
 
 load(SEED);
 size();P=pos(cur);cam=targetCam(cur);redraw();
