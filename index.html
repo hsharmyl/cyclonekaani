@@ -13,7 +13,11 @@
    PICTURE: full-width night map, white wind streaks, rotating storm glyph, track line
    COLOUR and TYPE: Agent-Ready greys; red only for an atoll inside 100 km; Inter
    LAYOUT: one-line title, map, timeline, closest approach, Maldives waters by day */
-:root{color-scheme:light;--bg-app:#fafafa;--bg-surface:#fff;--bg-subtle:#f4f4f5;--border:#e4e4e7;--ink:#18181b;--ink-2:#3f3f46;--muted:#71717a;--focus:#3b82f6;--ease:cubic-bezier(.22,1,.36,1)}
+:root{color-scheme:light;--bg-app:#fafafa;--bg-surface:#fff;--bg-subtle:#f4f4f5;--border:#e4e4e7;--fill-2:#e4e4e7;--ink:#18181b;--ink-2:#3f3f46;--muted:#71717a;--faint:#a1a1aa;--on-ink:#fff;--heat:24 24 27;--focus:#3b82f6;--ease:cubic-bezier(.22,1,.36,1)}
+/* Dark: Agent-Ready defines light only; this mirrors its grey scale. */
+:root[data-theme=dark]{color-scheme:dark;--bg-app:#09090b;--bg-surface:#18181b;--bg-subtle:#27272a;--border:#27272a;--fill-2:#3f3f46;--ink:#fafafa;--ink-2:#d4d4d8;--muted:#a1a1aa;--faint:#71717a;--on-ink:#18181b;--heat:250 250 250}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg-app:#09090b;--bg-surface:#18181b;--bg-subtle:#27272a;--border:#27272a;--fill-2:#3f3f46;--ink:#fafafa;--ink-2:#d4d4d8;--muted:#a1a1aa;--faint:#71717a;--on-ink:#18181b;--heat:250 250 250}}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg-app);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;font-feature-settings:"tnum"}
 h1{font-size:24px;line-height:1.25;font-weight:600;margin:0;text-wrap:balance}
@@ -23,25 +27,33 @@ h2{font-size:16px;line-height:1.5;font-weight:500;margin:0 0 8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){.wrap{padding:16px 12px 32px;gap:16px}h1{font-size:20px}}
 </style>
+<script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
 <main class="wrap">
 
-<header style="display:grid;gap:4px">
+<style>
+.hd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start}
+.hd p{grid-column:1}
+.tg{grid-column:2;grid-row:1;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--muted);background:var(--bg-surface);color:var(--ink);font:500 13px Inter,system-ui,sans-serif;cursor:pointer;transition:background 150ms var(--ease)}
+.tg:hover{background:var(--bg-subtle)}
+</style>
+<header class="hd">
   <h1>Cyclone Kaani</h1>
+  <button class="tg" id="theme" type="button" aria-label="Switch colour theme">Dark</button>
   <p style="margin:0;color:var(--ink-2)"><span id="lede">IMD forecast track loading.</span> Met Service: landfall between Kaafu and Vaavu from Friday 11 Dec morning.</p>
 </header>
 
 <style>
-.stage{position:relative;aspect-ratio:16/10;min-height:360px;max-height:78vh;border-radius:12px;overflow:hidden;background:#18181b}
+.stage{position:relative;width:100%;height:clamp(380px,68vh,760px);border-radius:12px;overflow:hidden;background:#18181b}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .stage::after{content:"";position:absolute;inset:0 0 auto 0;height:88px;background:linear-gradient(rgb(24 24 27 / .85),rgb(24 24 27 / 0));pointer-events:none;z-index:1}
 .hud{z-index:2;position:absolute;left:16px;top:16px;right:16px;display:flex;justify-content:space-between;gap:16px;pointer-events:none;color:#fafafa}
 .hud .t{font-size:20px;font-weight:600;line-height:1.25}
 .hud .s{font-size:13px;color:#a1a1aa}
-.hud .r{text-align:right}
+.hud>div:first-child{min-width:0;flex:1}.hud .r{text-align:right;flex:none;max-width:45%}.hud .r .s{overflow:hidden;text-overflow:ellipsis}
 .hud .big{font-size:20px;font-weight:600;line-height:1.25;white-space:nowrap}.hud .r .s{white-space:nowrap}
-@media(max-width:600px){.stage{aspect-ratio:3/4;max-height:70vh}.hud{left:12px;top:12px;right:12px}.hud .t,.hud .big{font-size:16px}}
+@media(max-width:600px){.stage{height:min(72vh,560px)}.hud{left:12px;top:12px;right:12px}.hud .t,.hud .big{font-size:16px}}
 </style>
 <section class="stage" id="stage" aria-label="Animated map of the storm track and wind around it">
   <canvas id="cBase"></canvas><canvas id="cWind"></canvas><canvas id="cTop"></canvas>
@@ -53,12 +65,12 @@ h2{font-size:16px;line-height:1.5;font-weight:500;margin:0 0 8px}
 
 <style>
 .tl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
-.btn{min-height:44px;min-width:96px;padding:0 16px;border-radius:8px;border:0;background:var(--ink);color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:opacity 150ms var(--ease)}
+.btn{min-height:44px;min-width:96px;padding:0 16px;border-radius:8px;border:0;background:var(--ink);color:var(--on-ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:opacity 150ms var(--ease)}
 .btn:hover{opacity:.88}
 .track{display:grid;gap:2px}
 input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--ink)}
 .days{position:relative;height:18px;font-size:12px;font-weight:500;color:var(--muted);margin:0 8px}
-.days span{position:absolute;transform:translateX(-50%);white-space:nowrap}.days span::before{content:"";position:absolute;left:50%;top:-6px;width:1px;height:5px;background:#a1a1aa}
+.days span{position:absolute;transform:translateX(-50%);white-space:nowrap}.days span::before{content:"";position:absolute;left:50%;top:-6px;width:1px;height:5px;background:var(--faint)}
 .legend{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted)}
 .legend div{display:flex;align-items:center;gap:8px;white-space:nowrap}.legend i{width:16px;height:3px;border-radius:2px;display:block}.legend b{font-weight:500;color:var(--ink)}
 @media(max-width:600px){.legend{grid-column:1/-1}}
@@ -89,7 +101,7 @@ tr:last-child td{border-bottom:0}
 <style>
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:0 0 12px}
 .key span{display:flex;align-items:center;gap:8px}.key i{display:block;width:16px;height:8px;border-radius:2px}
-.key .k1{background:#ef4444}.key .k2{background:#e4e4e7}.key .k3{width:2px;height:14px;background:var(--ink);border-radius:0}
+.key .k1{background:#ef4444}.key .k2{background:var(--fill-2)}.key .k3{width:2px;height:14px;background:var(--ink);border-radius:0}
 .cpa{display:grid}
 .cpa .r{display:grid;grid-template-columns:150px minmax(0,1fr) 112px;gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
 .cpa .r:last-child{border-bottom:0}
@@ -101,7 +113,7 @@ tr:last-child td{border-bottom:0}
 .cpa .bar{position:relative;height:12px;background:var(--bg-subtle);border-radius:3px;overflow:hidden}
 .cpa .bar b{position:absolute;top:0;bottom:0;border-radius:3px;transform:scaleX(0);transform-origin:50% 50%;transition:transform 300ms var(--ease)}
 .cpa.on .bar b{transform:scaleX(1)}
-.cpa .b2{background:#e4e4e7}.cpa .b1{background:#ef4444}
+.cpa .b2{background:var(--fill-2)}.cpa .b1{background:#ef4444}
 .cpa .tk{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink)}
 .cpa .cur{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--ink);opacity:.3}
 .cpa .say{grid-column:2/4;font-size:13px;color:var(--ink-2);line-height:1.4}
@@ -110,14 +122,15 @@ tr:last-child td{border-bottom:0}
 @media(max-width:600px){.cpa .r{grid-template-columns:minmax(0,1fr) auto}.cpa .r .nm{grid-column:1;grid-row:1}.cpa .r .st{grid-column:2;grid-row:1}.cpa .r .tl2{grid-column:1/-1;grid-row:2}.cpa .say{grid-column:1/-1}.cpa .ax{grid-template-columns:minmax(0,1fr)}.cpa .ax>div{grid-column:1/-1}.cpa .ax .lbl{display:none}}
 </style>
 <style>
-.ws{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:center}
-.ws video{width:100%;aspect-ratio:9/16;max-height:70vh;border-radius:12px;background:#fafafa;display:block;object-fit:contain}
-.ws p{margin:0 0 8px;max-width:60ch;color:var(--ink-2)}
-@media(max-width:600px){.ws{grid-template-columns:minmax(0,1fr)}.ws video{max-height:72vh;justify-self:center;width:auto;max-width:100%}}
+.ws{display:grid;gap:16px}
+.ws .txt{order:-1}
+.ws video{width:100%;max-width:980px;aspect-ratio:1280/682;border-radius:8px;background:var(--bg-app);display:block;object-fit:contain}
+.ws p{margin:0 0 4px;max-width:70ch;color:var(--ink-2)}
+@media(max-width:719px){.ws .txt{order:0}.ws video{aspect-ratio:9/16;max-height:72vh;justify-self:center;width:auto;max-width:100%}}
 </style>
 <section class="card ws">
-  <video id="wsv" src="media/wind-scale.mp4" poster="media/wind-scale.jpg" muted loop playsinline preload="metadata" aria-label="Animation: what each wind speed does to an island, from light breeze to cyclone"></video>
-  <div>
+  <video id="wsv" muted loop playsinline preload="metadata" aria-label="Animation: what each wind speed does to an island, from light breeze to cyclone"></video>
+  <div class="txt">
     <h2>What these winds feel like</h2>
     <p id="wsPeak">IMD expects Kaani's strongest winds near the centre at 110 to 120 km/h, gusting 130.</p>
     <p style="font-size:13px;color:var(--muted)">Atolls further from the centre get less. The bars below show how close the centre comes to each one.</p>
@@ -245,7 +258,7 @@ function load(d){
   const now=Date.now();cur=clamp(now>T0&&now<TE?now:OBS,T0,TE);
   slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();
 }
-function days(){const out=[];for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t+=24*H){const pc=(t-T0)/(TE-T0)*100;out.push(`<span style="left:${pc.toFixed(2)}%">${WD[mv(t).getUTCDay()]} ${mv(t).getUTCDate()}</span>`)}$('days').innerHTML=out.join('')}
+function days(){const el=$('days'),nd=(TE-T0)/(24*H),room=(el.clientWidth||600)/nd,short=room<64,step=room<30?2:1;const out=[];let i=0;for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t+=24*H,i++){if(i%step)continue;const pc=(t-T0)/(TE-T0)*100;out.push(`<span style="left:${pc.toFixed(2)}%">${short?'':WD[mv(t).getUTCDay()]+' '}${mv(t).getUTCDate()}</span>`)}el.innerHTML=out.join('')}
 function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${c[2]}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')}
 function aria(){slider.setAttribute('aria-valuetext',fmt(cur))}
 
@@ -267,7 +280,7 @@ function table(){
     else if(w2.length)say=`Within 200 km from about ${hm(w2[0][0])} to ${hm(w2[w2.length-1][1])}. Closest ${Math.round(a.cpa.d)} km around ${hm(a.cpa.t)}.`;
     else say=`Storm centre stays more than 200 km away.`;
     return `<div class="r row${far?' far':''}" tabindex="0" role="button" data-t="${a.cpa.t}" aria-label="${esc(a.atoll)}. ${esc(say)} Show on map"><div class="nm">${esc(a.atoll)}<div>${esc(a.isle)}</div></div>
-<div class="tl2"><div class="bar">${mids.map(x=>`<i style="position:absolute;top:0;bottom:0;left:${x.toFixed(2)}%;width:1px;background:#fff"></i>`).join('')}${blk(w2,'b2')}${blk(w1,'b1')}${far?'':`<span class="tk" style="left:${pc(a.cpa.t).toFixed(2)}%"></span>`}<span class="cur"></span></div></div>
+<div class="tl2"><div class="bar">${mids.map(x=>`<i style="position:absolute;top:0;bottom:0;left:${x.toFixed(2)}%;width:1px;background:var(--bg-surface)"></i>`).join('')}${blk(w2,'b2')}${blk(w1,'b1')}${far?'':`<span class="tk" style="left:${pc(a.cpa.t).toFixed(2)}%"></span>`}<span class="cur"></span></div></div>
 <div class="st"><span class="km">${Math.round(a.cpa.d)}</span> km<div>closest</div></div>
 <div class="say">${esc(say)}</div></div>`}).join('');
   const box=$('cpa'),show=()=>box.classList.add('on');
@@ -300,9 +313,9 @@ function tide(){
   const draw=()=>{const W2=svg.clientWidth,H2=svg.clientHeight;if(!W2)return;const t0=tt[0],t1=tt[tt.length-1],lo=Math.min(...hh),hi=Math.max(...hh);
     const x=t=>(t-t0)/(t1-t0)*(W2-48)+40,y=v=>H2-18-(v-lo)/((hi-lo)||1)*(H2-30);
     let d='';tt.forEach((t,i)=>{if(isFinite(hh[i]))d+=(d?'L':'M')+x(t).toFixed(1)+' '+y(hh[i]).toFixed(1)});
-    let ticks='';for(let t=Math.ceil((t0+MV)/(24*H))*24*H-MV;t<=t1;t+=24*H)ticks+=`<line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H2-16}" stroke="#e4e4e7"/><text x="${x(t)+4}" y="${H2-4}" font-size="11" fill="#71717a">${WD[mv(t).getUTCDay()]} ${mv(t).getUTCDate()}</text>`;
+    let ticks='';for(let t=Math.ceil((t0+MV)/(24*H))*24*H-MV;t<=t1;t+=24*H)ticks+=`<line x1="${x(t)}" x2="${x(t)}" y1="0" y2="${H2-16}" style="stroke:var(--border)"/><text x="${x(t)+4}" y="${H2-4}" font-size="11" style="fill:var(--muted)">${WD[mv(t).getUTCDay()]} ${mv(t).getUTCDate()}</text>`;
     const cx=x(clamp(cur,t0,t1));
-    svg.innerHTML=ticks+`<text x="0" y="${y(hi)+4}" font-size="11" fill="#71717a">${hi.toFixed(1)} m</text><text x="0" y="${y(lo)+4}" font-size="11" fill="#71717a">${lo.toFixed(1)} m</text><path d="${d}" fill="none" stroke="#18181b" stroke-width="1.5"/><line id="tideCur" x1="${cx}" x2="${cx}" y1="0" y2="${H2-16}" stroke="#18181b" stroke-opacity=".3"/>`};
+    svg.innerHTML=ticks+`<text x="0" y="${y(hi)+4}" font-size="11" style="fill:var(--muted)">${hi.toFixed(1)} m</text><text x="0" y="${y(lo)+4}" font-size="11" style="fill:var(--muted)">${lo.toFixed(1)} m</text><path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/><line id="tideCur" x1="${cx}" x2="${cx}" y1="0" y2="${H2-16}" style="stroke:var(--ink)" stroke-opacity=".3"/>`};
   draw();new ResizeObserver(draw).observe(svg);
 }
 function matrix(){
@@ -310,21 +323,23 @@ function matrix(){
   $('mxCard').hidden=false;
   const head='<thead><tr><th>Atoll</th>'+m.dates.map(d=>{const x=mv(Date.parse(d+'T12:00+05:00'));return `<th class="n">${WD[x.getUTCDay()]} ${x.getUTCDate()}</th>`}).join('')+'</tr></thead>';
   const body=ATOLLS.map(a=>{const r=m.gust_max?.[a.isle];if(!r)return'';
-    return `<tr><td>${esc(a.atoll)}</td>`+r.map(v=>{const n=Number(v);const o=isFinite(n)?clamp((n-30)/90,0,1):0;return `<td class="c" style="background:rgb(24 24 27 / ${(o*.85).toFixed(2)});color:${o>.5?'#fff':'var(--ink)'}">${isFinite(n)?Math.round(n):''}</td>`}).join('')+'</tr>'}).join('');
+    return `<tr><td>${esc(a.atoll)}</td>`+r.map(v=>{const n=Number(v);const o=isFinite(n)?clamp((n-30)/90,0,1):0;return `<td class="c" style="background:rgb(var(--heat) / ${(o*.85).toFixed(2)});color:${o>.5?'var(--on-ink)':'var(--ink)'}">${isFinite(n)?Math.round(n):''}</td>`}).join('')+'</tr>'}).join('');
   $('mx').innerHTML=head+'<tbody>'+body+'</tbody>';
 }
 
 // camera
-let W=0,Hh=0,dpr=1,cam={cx:77.6,cy:3,span:13};
+let W=0,Hh=0,dpr=1,cam={cx:77.6,cy:3,sw:13,sh:9};
 let outro=false;
 function targetCam(t){
   const p=pos(t),narrow=W<600;let f=t>=TF?1:smooth(clamp((79-p.lon)/(79-74.6),0,1));
   if(outro)f=0;else{if(p.lon<72.4)f*=smooth(clamp((p.lon-70.6)/1.8,0,1));if(t>TF)f*=1-smooth(clamp((t-TF)/(24*H),0,1))}
-  const lo=Math.min(71.4,...TR.map(q=>q.lon))-.6,hi=Math.max(...TR.map(q=>q.lon))+.8,wide={cx:(lo+hi)/2,cy:3.0,span:Math.max(narrow?11:13.2,hi-lo)};
-  const zoom={cx:lerp(73.6,clamp(p.lon,72.6,75.2),.35),cy:clamp(p.lat,1.2,4.6),span:narrow?3.6:5.2};
-  return{cx:lerp(wide.cx,zoom.cx,f),cy:lerp(wide.cy,zoom.cy,f),span:lerp(wide.span,zoom.span,f)};
+  // wide view: whole track plus Sri Lanka and the Maldives; fitted to width and height
+  const lo=Math.min(71.4,...TR.map(q=>q.lon))-.6,hi=Math.max(...TR.map(q=>q.lon))+.8;
+  const wide={cx:(lo+hi)/2,cy:3.4,sw:hi-lo,sh:9.6};
+  const zoom={cx:lerp(73.4,clamp(p.lon,72.6,75.2),.35),cy:clamp(p.lat,1.4,4.4),sw:narrow?3.2:4.4,sh:narrow?4.6:3.6};
+  return{cx:lerp(wide.cx,zoom.cx,f),cy:lerp(wide.cy,zoom.cy,f),sw:lerp(wide.sw,zoom.sw,f),sh:lerp(wide.sh,zoom.sh,f)};
 }
-const sc=()=>W/cam.span,X=lon=>W/2+(lon-cam.cx)*sc(),Y=lat=>Hh/2-(lat-cam.cy)*sc(),LON=x=>cam.cx+(x-W/2)/sc(),LAT=y=>cam.cy-(y-Hh/2)/sc();
+const sc=()=>Math.min(W/cam.sw,Hh/cam.sh),X=lon=>W/2+(lon-cam.cx)*sc(),Y=lat=>Hh/2-(lat-cam.cy)*sc(),LON=x=>cam.cx+(x-W/2)/sc(),LAT=y=>cam.cy-(y-Hh/2)/sc();
 function size(){
   dpr=Math.min(2,devicePixelRatio||1);W=stage.clientWidth;Hh=stage.clientHeight;
   for(const c of [cB,cW,cT]){c.width=W*dpr;c.height=Hh*dpr}
@@ -374,13 +389,13 @@ function stepWind(dt){
 function drawBase(){
   xB.clearRect(0,0,W,Hh);
   xB.strokeStyle='rgba(255,255,255,0.05)';xB.lineWidth=1;xB.font='500 11px Inter,system-ui,sans-serif';xB.fillStyle='#71717a';
-  const st=cam.span>7?2:1;
+  const st=cam.sw>7?2:1;
   for(let lon=Math.ceil(LON(0));lon<=LON(W);lon++){if(lon%st)continue;xB.beginPath();xB.moveTo(X(lon),0);xB.lineTo(X(lon),Hh);xB.stroke();xB.fillText(lon+'°E',X(lon)+4,Hh-8)}
   for(let lat=Math.ceil(LAT(Hh));lat<=LAT(0);lat++){if(lat%st)continue;const y=Y(lat);if(y<96)continue;xB.beginPath();xB.moveTo(0,y);xB.lineTo(W,y);xB.stroke();xB.fillText(lat<0?-lat+'°S':lat+'°N',W-36,y-4)}
   const ring=r=>{xB.beginPath();r.forEach((p,i)=>i?xB.lineTo(X(p[0]),Y(p[1])):xB.moveTo(X(p[0]),Y(p[1])))};
   xB.fillStyle='#3f3f46';for(const r of GEO.land){ring(r);xB.closePath();xB.fill()}
   for(const r of GEO.isl){ring(r);xB.closePath();xB.fill()}
-  const z=cam.span<8;xB.strokeStyle=z?'rgba(212,212,216,.5)':'rgba(212,212,216,.32)';xB.lineWidth=z?1.1:.8;
+  const z=cam.sw<8;xB.strokeStyle=z?'rgba(212,212,216,.5)':'rgba(212,212,216,.32)';xB.lineWidth=z?1.1:.8;
   for(const r of GEO.reef){ring(r);xB.stroke()}
   const lx=X(80.75),ly=Y(7.6);if(lx>40&&lx<W-60&&ly>100&&ly<Hh-40){xB.fillStyle='#a1a1aa';xB.font='500 12px Inter,system-ui,sans-serif';xB.textAlign='center';xB.fillText('Sri Lanka',lx,ly);xB.textAlign='start'}
 }
@@ -394,7 +409,7 @@ function drawTop(){
   xT.clearRect(0,0,W,Hh);LB=[];
   const c=P,live=cur<=TF;
   // storm exclusion first so labels avoid it
-  const V=vmaxOf(c.near),r=clamp(10+V/7,14,26)*(cam.span<8?1.2:1),sxp=X(c.lon),syp=Y(c.lat);
+  const V=vmaxOf(c.near),r=clamp(10+V/7,14,26)*(cam.sw<8?1.2:1),sxp=X(c.lon),syp=Y(c.lat);
   if(live)LB.push([sxp-r*1.3,syp-r*1.3,r*2.6,r*2.6]);
   // track by category
   xT.lineCap='round';
@@ -404,7 +419,7 @@ function drawTop(){
   xT.globalAlpha=1;xT.setLineDash([]);
   // atolls: nearest first, Malé always
   const list=ATOLLS.map(a=>({a,d:km(a,c)})).sort((p,q)=>(q.a.isle==='Malé')-(p.a.isle==='Malé')||p.d-q.d);
-  const near=list.reduce((m,o)=>o.d<m.d?o:m,list[0]),la=clamp((10-cam.span)/3,0,1);
+  const near=list.reduce((m,o)=>o.d<m.d?o:m,list[0]),la=clamp((10-cam.sw)/3,0,1);
   for(const {a,d} of list){
     const x=X(a.lon),y=Y(a.lat);if(x<-40||x>W+40||y<-20||y>Hh+20)continue;
     const hot=live&&d<=100;
@@ -436,11 +451,11 @@ function drawTop(){
 let playing=false,last=0,lastCam='',visible=true,raf=0;
 function frame(ts){
   raf=0;const dt=Math.min(64,ts-(last||ts));last=ts;
-  if(playing){const zf=clamp((13.2-cam.span)/8,0,1);cur+=dt*(TE-T0)/22000*lerp(1,.4,zf);if(cur>=TE){cur=TE;playing=false;$('play').textContent='Play';setTimeout(()=>{if(!playing&&cur>=TE){outro=true;redraw()}},1600)}slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria()}
+  if(playing){const zf=clamp((16-cam.sw)/10,0,1);cur+=dt*(TE-T0)/22000*lerp(1,.4,zf);if(cur>=TE){cur=TE;playing=false;$('play').textContent='Play';setTimeout(()=>{if(!playing&&cur>=TE){outro=true;redraw()}},1600)}slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria()}
   P=pos(cur);
   const tc=targetCam(cur),e=1-Math.pow(outro?.993:.985,dt/16.7);
-  cam={cx:lerp(cam.cx,tc.cx,e),cy:lerp(cam.cy,tc.cy,e),span:lerp(cam.span,tc.span,e)};
-  const key=cam.cx.toFixed(3)+cam.cy.toFixed(3)+cam.span.toFixed(3);
+  cam={cx:lerp(cam.cx,tc.cx,e),cy:lerp(cam.cy,tc.cy,e),sw:lerp(cam.sw,tc.sw,e),sh:lerp(cam.sh,tc.sh,e)};
+  const key=cam.cx.toFixed(3)+cam.cy.toFixed(3)+sc().toFixed(2);
   if(key!==lastCam){drawBase();lastCam=key}
   spin+=dt/(900-clamp(vmaxOf(P.near),40,120)*4);
   stepWind(dt);drawTop();
@@ -454,9 +469,16 @@ $('play').addEventListener('click',()=>{
   outro=false;if(cur>=TE-H)cur=T0;playing=true;$('play').textContent='Pause';redraw();
 });
 slider.addEventListener('input',()=>{outro=false;cur=T0+(TE-T0)*slider.value/1000;aria();redraw()});
-new ResizeObserver(()=>{size();lastCam='';redraw()}).observe(stage);
+new ResizeObserver(()=>{size();lastCam='';redraw();days()}).observe(stage);
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;if(visible)redraw()}).observe(stage);
-{const v=$('wsv');if(reduced){v.controls=true}else{new IntersectionObserver(es=>{if(es[0].isIntersecting)v.play().catch(()=>{v.controls=true});else v.pause()},{threshold:.4}).observe(v)}}
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const themeBtn=()=>{$('theme').textContent=isDark()?'Light':'Dark';$('theme').setAttribute('aria-label',isDark()?'Switch to light theme':'Switch to dark theme')};
+function wsSource(){const v=$('wsv'),wide=matchMedia('(min-width: 720px)').matches,d=isDark()?'-dark':'',b='media/wind-scale'+(wide?'-wide':'')+d;
+  if(v.dataset.src===b)return;const play=!v.paused;v.dataset.src=b;v.poster=b+'.jpg';v.src=b+'.mp4';if(play)v.play().catch(()=>{})}
+$('theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}themeBtn();wsSource()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeBtn();wsSource()});
+themeBtn();
+{const v=$('wsv');wsSource();if(reduced){v.controls=true}else{new IntersectionObserver(es=>{if(es[0].isIntersecting)v.play().catch(()=>{v.controls=true});else v.pause()},{threshold:.4}).observe(v)}}
 
 load(SEED);
 size();P=pos(cur);cam=targetCam(cur);redraw();
