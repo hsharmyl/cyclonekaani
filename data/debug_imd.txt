@@ -1,0 +1,37 @@
+status 200 bytes 38969
+/Forecast/marquee_data/ विज्ञप्ति 08.12.2026.pdf
+/Forecast/marquee_data/ विज्ञप्ति 08.12.2026_1796718711.pdf
+/Forecast/marquee_data/ विज्ञप्ति 30.11.26.pdf
+/Forecast/marquee_data/ERF 03.12.26.pdf
+/Forecast/marquee_data/Monthly-Press_1795842228.pdf
+/Forecast/marquee_data/Press Release 08-12-2026.pdf
+/Forecast/marquee_data/Press release 17.10 egovernence.pdf
+/Forecast/marquee_data/Press_release_LRF_DJF_2026-27.pdf
+/imd_latest/contents/pdf/FD2022POEMBOOK.pdf
+/imd_latest/contents/pdf/FD2022POSTERBOOK.pdf
+/imd_latest/contents/pdf/IMDposoco.pdf
+/imd_latest/contents/pdf/SOUVENIR.pdf
+/imd_latest/contents/pdf/aviation_sop.pdf
+/imd_latest/contents/pdf/cyclone_sop.pdf
+/imd_latest/contents/pdf/emrc_sop.pdf
+/imd_latest/contents/pdf/forecasting_sop.pdf
+/imd_latest/contents/pdf/gkms_sop.pdf
+/imd_latest/contents/pdf/hydrology_sop.pdf
+/imd_latest/contents/pdf/nwp_sop.pdf
+/imd_latest/contents/pdf/satmet_sop.pdf
+/imd_latest/contents/pdf/training_sop.pdf
+https://imdpune.gov.in/caui/health.pdf
+https://internal.imd.gov.in/advertisements/20260514_advt_119.pdf
+https://internal.imd.gov.in/section/nhac/dynamic/hmc.pdf
+https://mausam.imd.gov.in/Forecast/marquee_data/Invitation%20of%20Proposals%20for%20Addressing%20Key%20Challenges.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/10__National_Bulletin_No_10-08Dec2026_2030IST.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/No_Cyclone5.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_cyclone_advisory_No_2_based_on_1500_UTC_of_08_12_2026.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/airports.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/cities.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/districts.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/industries.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/ports.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/refineries.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/hindi6.pdf
+https://www.clivar.org/sites/default/files/documents/CLIVAR%20Exchanges%2079%20Monsoon%20Mission%20Final.pdf

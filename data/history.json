@@ -35,6 +35,15 @@
    "g": 70,
    "cat": "Deep depression",
    "obs": true
+  },
+  {
+   "t": "2026-12-08T20:30:00+05:30",
+   "lat": 3.3,
+   "lon": 80.1,
+   "w": "60-70",
+   "g": 80,
+   "cat": "Cyclonic storm",
+   "obs": true
   }
  ]
 }
