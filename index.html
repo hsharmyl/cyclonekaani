@@ -29,7 +29,7 @@ h2{font-size:16px;line-height:1.5;font-weight:500;margin:0 0 8px}
 
 <header style="display:grid;gap:4px">
   <h1>Cyclone Kaani</h1>
-  <p style="margin:0;color:var(--ink-2)"><span id="lede">IMD: closest to Malé, about 50 km, on Sat 12 Dec at 09:00.</span> Met Service: landfall between Kaafu and Vaavu from Friday 11 Dec morning.</p>
+  <p style="margin:0;color:var(--ink-2)"><span id="lede">IMD forecast track loading.</span> Met Service: landfall between Kaafu and Vaavu from Friday 11 Dec morning.</p>
 </header>
 
 <style>
@@ -214,11 +214,12 @@ function load(d){
   TE=grid?Math.max(TF,grid.tt[grid.tt.length-1]):TF;
   for(const a of ATOLLS){let b={d:1e9};for(let t=T0;t<=TF;t+=6e5){const p=pos(t),dd=km(a,p);if(dd<b.d)b={d:dd,t,p}}a.cpa=b;
     let inH=0;for(let t=T0;t<=TF;t+=6e5)if(km(a,pos(t))<=100)inH+=1/6;a.inH=Math.round(inH)}
-  const male=ATOLLS.find(a=>a.isle==='Malé');
-  $('lede').textContent=`IMD: closest to Malé, about ${Math.round(male.cpa.d/10)*10} km, on ${fmt(male.cpa.t).replace(',',' at')}.`;
+  const male=ATOLLS.find(a=>a.isle==='Malé'),top=[...ATOLLS].sort((x,y)=>x.cpa.d-y.cpa.d)[0];
+  const r10=x=>Math.max(10,Math.round(x/10)*10);
+  $('lede').textContent=`IMD: centre passes within about ${r10(top.cpa.d)} km of ${top.isle} (${top.atoll}) on ${fmt(top.cpa.t).replace(',',' at')}, about ${r10(male.cpa.d)} km from Malé.`;
   table();warnings();matrix();legend();days();tide();notices();
   const iss=parseT(d.system.issued);
-  $('src').textContent=`IMD National Bulletin No. ${d.system.bulletin} (${d.system.id}), issued ${fmtS(iss)} Maldives time${d.fetched_at?', fetched '+fmtS(parseT(d.fetched_at)):''}. `+(grid?'Wind streaks from the Open-Meteo model. ':'Wind streaks modelled from the IMD centre and intensity. ')+'Not an official warning: follow the Maldives Meteorological Service and NDMA.';
+  $('src').textContent=`IMD National Bulletin No. ${d.system.bulletin} (${d.system.id}), issued ${fmtS(iss)} Maldives time${d.fetched_at?', fetched '+fmtS(parseT(d.fetched_at)):''}. `+(grid?'Wind streaks: IMD centre and intensity near the storm, Open-Meteo model elsewhere. ':'Wind streaks modelled from the IMD centre and intensity. ')+'Not an official warning: follow the Maldives Meteorological Service and NDMA.';
   const now=Date.now();cur=clamp(now>T0&&now<TE?now:OBS,T0,TE);
   slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();
 }
@@ -231,7 +232,7 @@ let CURS=[];
 const smoothPath=pts=>{let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
   const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=`C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d};
 function table(){
-  const tb=TF,ta=Math.max(T0,TF-96*H),sx=t=>(t-ta)/(tb-ta)*SW,sy=d=>SH-3-(1-Math.min(d,DMAX)/DMAX)*(SH-16),y100=sy(100);
+  const tb=TF,ta=Math.max(T0,TF-120*H),sx=t=>(t-ta)/(tb-ta)*SW,sy=d=>SH-3-(1-Math.min(d,DMAX)/DMAX)*(SH-16),y100=sy(100);
   const rows=[...ATOLLS].sort((x,y)=>x.cpa.d-y.cpa.d);
   const dl=[];for(let t=Math.ceil((ta+MV)/(24*H))*24*H-MV;t<=tb;t+=24*H)dl.push(`<span style="position:absolute;left:${(sx(t)/SW*100).toFixed(2)}%;transform:translateX(-50%)">${WD[mv(t).getUTCDay()]} ${mv(t).getUTCDate()}</span>`);
   const head=`<div class="r ax"><span class="lbl">Atoll</span><div style="position:relative;height:18px">${dl.join('')}</div><span class="lbl" style="text-align:right">Closest</span></div>`;
@@ -254,7 +255,7 @@ function table(){
   box.querySelectorAll('.row').forEach(r=>{const go=()=>{cur=clamp(+r.dataset.t,T0,TE);playing=false;outro=false;$('play').textContent='Play';slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();redraw();stage.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})};
     r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
 }
-function cursors(){const ta=Math.max(T0,TF-96*H),x=clamp((cur-ta)/(TF-ta),0,1)*SW,v=cur>TF||cur<ta?'0':'1';for(const l of CURS){l.setAttribute('x1',x);l.setAttribute('x2',x);l.style.opacity=v}}
+function cursors(){const ta=Math.max(T0,TF-120*H),x=clamp((cur-ta)/(TF-ta),0,1)*SW,v=cur>TF||cur<ta?'0':'1';for(const l of CURS){l.setAttribute('x1',x);l.setAttribute('x2',x);l.style.opacity=v}}
 function warnings(){
   const mt=D.maldives_text;
   if(mt&&(mt.wind||mt.sea)){$('warnHead').hidden=true;$('warn').innerHTML=[['Wind',mt.wind],['Sea',mt.sea],['Fishing',mt.fishermen]].filter(r=>r[1]).map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td colspan="2">${esc(r[1])}</td></tr>`).join('')}
@@ -296,8 +297,8 @@ let W=0,Hh=0,dpr=1,cam={cx:77.6,cy:3,span:13};
 let outro=false;
 function targetCam(t){
   const p=pos(t),narrow=W<600;let f=t>=TF?1:smooth(clamp((79-p.lon)/(79-74.6),0,1));
-  if(outro)f=0;else{if(p.lon<72.4)f*=smooth(clamp((p.lon-71.2)/1.2,0,1));if(t>TF)f*=1-smooth(clamp((t-TF)/(24*H),0,1))}
-  const wide={cx:77.6,cy:3.0,span:narrow?11:13.2};
+  if(outro)f=0;else{if(p.lon<72.4)f*=smooth(clamp((p.lon-70.6)/1.8,0,1));if(t>TF)f*=1-smooth(clamp((t-TF)/(24*H),0,1))}
+  const lo=Math.min(71.4,...TR.map(q=>q.lon))-.6,hi=Math.max(...TR.map(q=>q.lon))+.8,wide={cx:(lo+hi)/2,cy:3.0,span:Math.max(narrow?11:13.2,hi-lo)};
   const zoom={cx:lerp(73.6,clamp(p.lon,72.6,75.2),.35),cy:clamp(p.lat,1.2,4.6),span:narrow?3.6:5.2};
   return{cx:lerp(wide.cx,zoom.cx,f),cy:lerp(wide.cy,zoom.cy,f),span:lerp(wide.span,zoom.span,f)};
 }
@@ -310,18 +311,24 @@ function size(){
 }
 
 // wind field in km/h (east, north)
+function model(lat,lon,t){
+  const g=grid;if(!g||t<g.tt[0]||t>g.tt[g.tt.length-1])return null;
+  const i=clamp((lon-g.lon0)/g.d,0,g.nx-1.001),j=clamp((lat-g.lat0)/g.d,0,g.ny-1.001);
+  let k=0;while(k<g.tt.length-2&&g.tt[k+1]<t)k++;const ft=clamp((t-g.tt[k])/(g.tt[k+1]-g.tt[k]),0,1);
+  const i0=i|0,j0=j|0,fi=i-i0,fj=j-j0,s=a=>lerp(lerp(a[j0*g.nx+i0],a[j0*g.nx+i0+1],fi),lerp(a[(j0+1)*g.nx+i0],a[(j0+1)*g.nx+i0+1],fi),fj);
+  return[lerp(s(g.u[k]),s(g.u[k+1]),ft),lerp(s(g.v[k]),s(g.v[k+1]),ft)];
+}
+// near the centre: IMD position and intensity; further out: the model, blended between 150 and 400 km
 function wind(lat,lon,t,p){
-  if(grid&&t>=grid.tt[0]&&t<=grid.tt[grid.tt.length-1]){
-    const g=grid,i=clamp((lon-g.lon0)/g.d,0,g.nx-1.001),j=clamp((lat-g.lat0)/g.d,0,g.ny-1.001);
-    let k=0;while(k<g.tt.length-2&&g.tt[k+1]<t)k++;const ft=clamp((t-g.tt[k])/(g.tt[k+1]-g.tt[k]),0,1);
-    const i0=i|0,j0=j|0,fi=i-i0,fj=j-j0,s=(a)=>lerp(lerp(a[j0*g.nx+i0],a[j0*g.nx+i0+1],fi),lerp(a[(j0+1)*g.nx+i0],a[(j0+1)*g.nx+i0+1],fi),fj);
-    return[lerp(s(g.u[k]),s(g.u[k+1]),ft),lerp(s(g.v[k]),s(g.v[k+1]),ft)];
-  }
-  if(t>TF)return[0,0];
+  const m=model(lat,lon,t);
+  if(t>TF)return m||[0,0];
   const dx=(lon-p.lon)*111.32*Math.cos(rad(lat)),dy=(lat-p.lat)*110.57,r=Math.hypot(dx,dy)+1,Rm=45,V=vmaxOf(p.near);
   const vt=r<Rm?V*r/Rm:V*Math.pow(Rm/r,.55),tx=-dy/r,ty=dx/r,ix=-dx/r,iy=-dy/r;
   const hrs=(p.b.t-p.a.t)/H||12,mx=(p.b.lon-p.a.lon)*111.32/hrs,my=(p.b.lat-p.a.lat)*110.57/hrs;
-  return[vt*(.94*tx+.34*ix)+mx,vt*(.94*ty+.34*iy)+my];
+  const v=[vt*(.94*tx+.34*ix)+mx,vt*(.94*ty+.34*iy)+my];
+  if(!m)return v;
+  const b=smooth(clamp((400-r)/250,0,1));
+  return[lerp(m[0],v[0],b),lerp(m[1],v[1],b)];
 }
 let PT=[];
 function seedParticles(){const n=Math.round(clamp(W*Hh/420,450,2000));PT=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*Hh,a:Math.random()*90|0}))}
@@ -386,7 +393,8 @@ function drawTop(){
       if(free(box)){LB.push(box);xT.globalAlpha=hot?1:alpha;label(a.isle,x+dx,y+4,al,hot?'#fafafa':'#d4d4d8',hot?600:500);xT.globalAlpha=1;break}}
   }
   // day markers on the forecast track
-  for(const p of TR){const d=mv(p.t);if(d.getUTCHours()!==11||p.obs)continue;const x=X(p.lon),y=Y(p.lat)+18,txt=WD[d.getUTCDay()]+' '+d.getUTCDate()+'  '+catOf(p)[0];
+  const byDay={};for(const p of TR){if(p.obs)continue;const d=mv(p.t),k=d.getUTCDate(),q=byDay[k];if(!q||Math.abs(d.getUTCHours()-12)<Math.abs(mv(q.t).getUTCHours()-12))byDay[k]=p}
+  for(const p of Object.values(byDay)){const d=mv(p.t);const x=X(p.lon),y=Y(p.lat)+18,txt=WD[d.getUTCDay()]+' '+d.getUTCDate()+'  '+catOf(p)[0];
     xT.font='600 11px Inter,system-ui,sans-serif';const w=xT.measureText(txt).width,box=[x-w/2-3,y-11,w+6,15];if(free(box)){LB.push(box);label(txt,x,y,'center','#a1a1aa',500)}}
   // storm
   if(live){

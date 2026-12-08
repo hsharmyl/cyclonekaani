@@ -170,10 +170,12 @@ def parse_bulletin(text: str) -> dict:
              "Comorin", "Southeast Arabian", "Next Message", "Next bulletin"]
     wind_part = text.split("Sea condition")[0] if "Sea condition" in text else text
     sea_part = text.split("Sea condition", 1)[1] if "Sea condition" in text else ""
+    tidy = lambda x: re.sub(r"\s*\((?:i{1,3}|iv|v|vi{0,3})\)\s*$", "", x).strip()
+    sea_stops = [x for x in stops if x != "Sea condition"]
     mtext = {
-        "wind": section(wind_part, "along & off Maldives", stops),
-        "sea": section(sea_part, "along & off Maldives", stops),
-        "fishermen": section(text, "Fishermen", ["Next Message", "Next bulletin"], 500),
+        "wind": tidy(section(wind_part, "along & off Maldives", stops)),
+        "sea": tidy(section(sea_part, "along & off Maldives", sea_stops)),
+        "fishermen": tidy("Fishermen " + section(text, "Fishermen", ["Next Message", "Next bulletin"], 500)) if "fishermen" in text.lower() else "",
     }
     return {"system": {"id": sysid, "name": nm.group(1) if nm else None, "bulletin": no, "issued": issued},
             "track": track, "maldives_text": mtext}
