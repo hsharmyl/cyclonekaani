@@ -87,25 +87,31 @@ tr:last-child td{border-bottom:0}
 @media(max-width:600px){td,th{font-size:12px}.km{font-size:14px}}
 </style>
 <style>
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:0 0 12px}
+.key span{display:flex;align-items:center;gap:8px}.key i{display:block;width:16px;height:8px;border-radius:2px}
+.key .k1{background:#ef4444}.key .k2{background:#e4e4e7}.key .k3{width:2px;height:14px;background:var(--ink);border-radius:0}
 .cpa{display:grid}
-.cpa .r{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:16px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)}
+.cpa .r{display:grid;grid-template-columns:150px minmax(0,1fr) 112px;gap:6px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
 .cpa .r:last-child{border-bottom:0}
-.cpa .ax{font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--border);padding-bottom:8px}
+.cpa .ax{font-size:12px;font-weight:500;color:var(--muted);padding:0 0 8px}
 .cpa .ax span{white-space:nowrap}
-.cpa svg{width:100%;height:40px;display:block;overflow:visible}.cpa .ch{position:relative}.cpa .pk{position:absolute;top:-4px;transform:translateX(-50%);font-size:11px;font-weight:500;color:var(--ink-2);white-space:nowrap;background:var(--bg-surface);padding:0 4px;line-height:14px}.cpa .r.row{cursor:pointer;transition:background 150ms var(--ease);border-radius:8px}.cpa .r.row:hover{background:var(--bg-subtle)}.cpa .r.row:focus-visible{outline:2px solid var(--focus)}
-.cpa .nm{font-size:13px;line-height:1.3}.cpa .nm div{color:var(--muted);font-size:12px}
-.cpa .st{text-align:right;line-height:1.25;white-space:nowrap}.cpa .st div{color:var(--muted);font-size:12px}
-.cpa .curve{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
-.cpa .far .curve{stroke:#a1a1aa}.cpa .far .km{color:var(--muted);font-weight:500}
-.cpa .rv{transform:scaleX(0);transform-origin:0 0;transition:transform 300ms var(--ease)}.cpa.on .rv{transform:scaleX(1)}
-.cpa .hot{fill:#ef4444;opacity:.22}.cpa .in{color:var(--ink);font-weight:500}.cpa .pkm{stroke:var(--ink);stroke-opacity:.35}
-.cpa .thr{stroke:#ef4444;stroke-opacity:.45;stroke-dasharray:2 3}
-.cpa .cur{stroke:var(--ink);stroke-opacity:.25}
-@media(max-width:600px){.cpa .r{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 0}.cpa .r .ch{grid-column:1/-1;grid-row:2;margin-top:8px}.cpa .r .nm{grid-column:1;grid-row:1}.cpa .r .st{grid-column:2;grid-row:1}.cpa .ax{grid-template-columns:minmax(0,1fr)}.cpa .ax>div{grid-column:1/-1}.cpa .ax .lbl{display:none}}
+.cpa .nm{font-size:14px;font-weight:500;line-height:1.3}.cpa .nm div{color:var(--muted);font-size:12px;font-weight:400}
+.cpa .st{text-align:right;line-height:1.3;white-space:nowrap}.cpa .st div{color:var(--muted);font-size:12px}
+.cpa .km{font-size:16px;font-weight:600}
+.cpa .bar{position:relative;height:12px;background:var(--bg-subtle);border-radius:3px;overflow:hidden}
+.cpa .bar b{position:absolute;top:0;bottom:0;border-radius:3px;transform:scaleX(0);transform-origin:50% 50%;transition:transform 300ms var(--ease)}
+.cpa.on .bar b{transform:scaleX(1)}
+.cpa .b2{background:#e4e4e7}.cpa .b1{background:#ef4444}
+.cpa .tk{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink)}
+.cpa .cur{position:absolute;top:-3px;bottom:-3px;width:1px;background:var(--ink);opacity:.3}
+.cpa .say{grid-column:2/4;font-size:13px;color:var(--ink-2);line-height:1.4}
+.cpa .far .nm,.cpa .far .km{color:var(--muted)}
+.cpa .r.row{cursor:pointer;transition:background 150ms var(--ease)}.cpa .r.row:hover{background:var(--bg-subtle)}
+@media(max-width:600px){.cpa .r{grid-template-columns:minmax(0,1fr) auto}.cpa .r .nm{grid-column:1;grid-row:1}.cpa .r .st{grid-column:2;grid-row:1}.cpa .r .tl2{grid-column:1/-1;grid-row:2}.cpa .say{grid-column:1/-1}.cpa .ax{grid-template-columns:minmax(0,1fr)}.cpa .ax>div{grid-column:1/-1}.cpa .ax .lbl{display:none}}
 </style>
 <section class="card">
-  <h2>Closest approach</h2>
-  <p style="margin:0 0 8px;font-size:13px;color:var(--muted)">Each line rises as the storm centre gets closer to that atoll: top is directly overhead, bottom is 250 km or more. Tap a row to see that moment on the map.</p>
+  <h2>When the storm reaches each atoll</h2>
+  <div class="key"><span><i class="k1"></i>Storm centre within 100 km</span><span><i class="k2"></i>Within 200 km</span><span><i class="k3"></i>Closest point</span></div>
   <div class="cpa" id="cpa"></div>
 </section>
 <section class="grid2">
@@ -227,27 +233,27 @@ function days(){const out=[];for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t
 function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${c[2]}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')}
 function aria(){slider.setAttribute('aria-valuetext',fmt(cur))}
 
-const SW=600,SH=40,DMAX=250;
-let CURS=[];
-const smoothPath=pts=>{let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
-  const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6],c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];d+=`C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`}return d};
+let CURS=[],TA=0,TB=1;
+function windows(a,lim){const out=[];let st=null;for(let t=T0;t<=TF;t+=6e5){const inn=km(a,pos(t))<=lim;if(inn&&st===null)st=t;if(!inn&&st!==null){out.push([st,t]);st=null}}if(st!==null)out.push([st,TF]);return out}
+const hm=t=>{const d=mv(Math.round(t/H)*H);return WD[d.getUTCDay()]+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
 function table(){
-  const tb=TF,ta=Math.max(T0,TF-120*H),sx=t=>(t-ta)/(tb-ta)*SW,sy=d=>SH-3-(1-Math.min(d,DMAX)/DMAX)*(SH-16),y100=sy(100);
+  TB=TF;TA=Math.max(T0,TF-120*H);
+  const pc=t=>clamp((t-TA)/(TB-TA),0,1)*100;
   const rows=[...ATOLLS].sort((x,y)=>x.cpa.d-y.cpa.d);
-  const dl=[];for(let t=Math.ceil((ta+MV)/(24*H))*24*H-MV;t<=tb;t+=24*H)dl.push(`<span style="position:absolute;left:${(sx(t)/SW*100).toFixed(2)}%;transform:translateX(-50%)">${WD[mv(t).getUTCDay()]} ${mv(t).getUTCDate()}</span>`);
+  const dl=[];for(let t=Math.floor((TA+MV)/(24*H))*24*H-MV+12*H;t<=TB;t+=24*H){if(t<TA)continue;const x=pc(t);dl.push(`<span style="position:absolute;left:${x.toFixed(2)}%;transform:translateX(-50%)">${WD[mv(t).getUTCDay()]} ${mv(t).getUTCDate()}</span>`);}
+  const mids=[];for(let t=Math.ceil((TA+MV)/(24*H))*24*H-MV;t<=TB;t+=24*H)mids.push(pc(t));
   const head=`<div class="r ax"><span class="lbl">Atoll</span><div style="position:relative;height:18px">${dl.join('')}</div><span class="lbl" style="text-align:right">Closest</span></div>`;
   $('cpa').innerHTML=head+rows.map((a,i)=>{
-    const pts=[];for(let t=ta;t<=tb;t+=3*H)pts.push([sx(t),sy(km(a,pos(t)))]);
-    const line=smoothPath(pts),far=a.cpa.d>DMAX,end=a.cpa.t>=TF-6e5,id='c'+i,px=sx(Math.max(ta,a.cpa.t)),py=sy(a.cpa.d);
-    const when=(end?'after ':'')+fmtS(end?TF:a.cpa.t);
-    return `<div class="r row${far?' far':''}" tabindex="0" role="button" data-t="${a.cpa.t}" aria-label="${esc(a.atoll)}, closest ${Math.round(a.cpa.d)} km at ${when}. Show on map"><div class="nm">${esc(a.atoll)}<div>${esc(a.isle)}</div></div>
-<div class="ch">${far?'':`<span class="pk" style="left:${(px/SW*100).toFixed(2)}%;${px/SW>.9?'transform:translateX(-100%)':''}">${Math.round(a.cpa.d)} km</span>`}<svg viewBox="0 0 ${SW} ${SH}" preserveAspectRatio="none" aria-hidden="true">
-<defs><clipPath id="${id}"><rect x="0" y="-4" width="${SW}" height="${y100+4}"/></clipPath><clipPath id="${id}r"><rect class="rv" x="0" y="-4" width="${SW}" height="${SH+8}" style="transition-delay:${i*15}ms"/></clipPath></defs>
-<line class="thr" x1="0" x2="${SW}" y1="${y100}" y2="${y100}" vector-effect="non-scaling-stroke"/>
-<g clip-path="url(#${id}r)"><path class="hot" clip-path="url(#${id})" d="${line}L${SW} ${y100}L0 ${y100}Z"/>
-<path class="curve" d="${line}" vector-effect="non-scaling-stroke"/>${far?'':`<line class="pkm" x1="${px}" x2="${px}" y1="${py}" y2="${SH}" vector-effect="non-scaling-stroke"/>`}</g>
-<line class="cur" x1="0" x2="0" y1="0" y2="${SH}" vector-effect="non-scaling-stroke"/></svg></div>
-<div class="st"><span class="km">${Math.round(a.cpa.d)}</span> km away<div>${when}</div>${a.inH?`<div class="in">${a.inH} h within 100 km</div>`:''}</div></div>`}).join('');
+    const w1=windows(a,100),w2=windows(a,200),far=!w2.length,near=a.cpa.p.near;
+    const blk=(w,c)=>w.map(([x,y])=>`<b class="${c}" style="left:${pc(x).toFixed(2)}%;width:${Math.max(.6,pc(y)-pc(x)).toFixed(2)}%;transition-delay:${i*15}ms"></b>`).join('');
+    let say;
+    if(w1.length)say=`Within 100 km from about ${hm(w1[0][0])} to ${hm(w1[w1.length-1][1])}. Closest ${Math.round(a.cpa.d)} km around ${hm(a.cpa.t)}, storm winds ${near.w} km/h near the centre.`;
+    else if(w2.length)say=`Within 200 km from about ${hm(w2[0][0])} to ${hm(w2[w2.length-1][1])}. Closest ${Math.round(a.cpa.d)} km around ${hm(a.cpa.t)}.`;
+    else say=`Storm centre stays more than 200 km away.`;
+    return `<div class="r row${far?' far':''}" tabindex="0" role="button" data-t="${a.cpa.t}" aria-label="${esc(a.atoll)}. ${esc(say)} Show on map"><div class="nm">${esc(a.atoll)}<div>${esc(a.isle)}</div></div>
+<div class="tl2"><div class="bar">${mids.map(x=>`<i style="position:absolute;top:0;bottom:0;left:${x.toFixed(2)}%;width:1px;background:#fff"></i>`).join('')}${blk(w2,'b2')}${blk(w1,'b1')}${far?'':`<span class="tk" style="left:${pc(a.cpa.t).toFixed(2)}%"></span>`}<span class="cur"></span></div></div>
+<div class="st"><span class="km">${Math.round(a.cpa.d)}</span> km<div>closest</div></div>
+<div class="say">${esc(say)}</div></div>`}).join('');
   const box=$('cpa'),show=()=>box.classList.add('on');
   if(reduced||!('IntersectionObserver' in window))show();
   else{const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){requestAnimationFrame(show);io.disconnect()}},{threshold:.1});io.observe(box)}
@@ -255,7 +261,7 @@ function table(){
   box.querySelectorAll('.row').forEach(r=>{const go=()=>{cur=clamp(+r.dataset.t,T0,TE);playing=false;outro=false;$('play').textContent='Play';slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();redraw();stage.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})};
     r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
 }
-function cursors(){const ta=Math.max(T0,TF-120*H),x=clamp((cur-ta)/(TF-ta),0,1)*SW,v=cur>TF||cur<ta?'0':'1';for(const l of CURS){l.setAttribute('x1',x);l.setAttribute('x2',x);l.style.opacity=v}}
+function cursors(){const x=((cur-TA)/(TB-TA)*100),v=cur>TB||cur<TA?'0':'.3';for(const l of CURS){l.style.left=x.toFixed(2)+'%';l.style.opacity=v}}
 function warnings(){
   const mt=D.maldives_text;
   if(mt&&(mt.wind||mt.sea)){$('warnHead').hidden=true;$('warn').innerHTML=[['Wind',mt.wind],['Sea',mt.sea],['Fishing',mt.fishermen]].filter(r=>r[1]).map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td colspan="2">${esc(r[1])}</td></tr>`).join('')}
