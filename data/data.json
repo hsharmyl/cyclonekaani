@@ -1,0 +1,173 @@
+{
+ "system": {
+  "id": "BOB/11/2026",
+  "name": "Kaani",
+  "bulletin": 8,
+  "issued": "2026-12-08T14:30+05:30"
+ },
+ "track": [
+  {
+   "t": "2026-12-07T17:30+05:30",
+   "lat": 3.9,
+   "lon": 82.7,
+   "w": "45-55",
+   "g": 65,
+   "cat": "Depression",
+   "obs": true
+  },
+  {
+   "t": "2026-12-07T23:30+05:30",
+   "lat": 3.8,
+   "lon": 82.5,
+   "w": "45-55",
+   "g": 65,
+   "cat": "Depression",
+   "obs": true
+  },
+  {
+   "t": "2026-12-08T08:30+05:30",
+   "lat": 3.3,
+   "lon": 82.0,
+   "w": "50-60",
+   "g": 70,
+   "cat": "Deep depression",
+   "obs": true
+  },
+  {
+   "t": "2026-12-08T11:30+05:30",
+   "lat": 3.3,
+   "lon": 81.5,
+   "w": "50-60",
+   "g": 70,
+   "cat": "Deep depression",
+   "obs": true
+  },
+  {
+   "t": "2026-12-08T17:30+05:30",
+   "lat": 2.9,
+   "lon": 80.9,
+   "w": "50-60",
+   "g": 70,
+   "cat": "Deep depression",
+   "obs": false
+  },
+  {
+   "t": "2026-12-08T23:30+05:30",
+   "lat": 2.5,
+   "lon": 80.4,
+   "w": "55-65",
+   "g": 75,
+   "cat": "Deep depression",
+   "obs": false
+  },
+  {
+   "t": "2026-12-09T05:30+05:30",
+   "lat": 2.1,
+   "lon": 79.9,
+   "w": "55-65",
+   "g": 75,
+   "cat": "Deep depression",
+   "obs": false
+  },
+  {
+   "t": "2026-12-09T11:30+05:30",
+   "lat": 1.9,
+   "lon": 79.3,
+   "w": "60-70",
+   "g": 80,
+   "cat": "Cyclonic storm",
+   "obs": false
+  },
+  {
+   "t": "2026-12-09T23:30+05:30",
+   "lat": 1.8,
+   "lon": 78.3,
+   "w": "70-80",
+   "g": 90,
+   "cat": "Cyclonic storm",
+   "obs": false
+  },
+  {
+   "t": "2026-12-10T11:30+05:30",
+   "lat": 1.9,
+   "lon": 77.1,
+   "w": "80-90",
+   "g": 100,
+   "cat": "Cyclonic storm",
+   "obs": false
+  },
+  {
+   "t": "2026-12-10T23:30+05:30",
+   "lat": 2.3,
+   "lon": 75.9,
+   "w": "90-100",
+   "g": 110,
+   "cat": "Severe cyclonic storm",
+   "obs": false
+  },
+  {
+   "t": "2026-12-11T11:30+05:30",
+   "lat": 2.7,
+   "lon": 74.8,
+   "w": "90-100",
+   "g": 110,
+   "cat": "Severe cyclonic storm",
+   "obs": false
+  },
+  {
+   "t": "2026-12-11T23:30+05:30",
+   "lat": 3.3,
+   "lon": 73.9,
+   "w": "80-90",
+   "g": 100,
+   "cat": "Cyclonic storm",
+   "obs": false
+  },
+  {
+   "t": "2026-12-12T11:30+05:30",
+   "lat": 3.9,
+   "lon": 73.1,
+   "w": "70-80",
+   "g": 90,
+   "cat": "Cyclonic storm",
+   "obs": false
+  }
+ ],
+ "warnings": [
+  [
+   "2026-12-08",
+   "50-60, gusts 70 by evening",
+   "Rough to very rough"
+  ],
+  [
+   "2026-12-09",
+   "60-70, gusts 80 by evening",
+   "Very rough, high from midday"
+  ],
+  [
+   "2026-12-10",
+   "70-80, gusts 90 by evening",
+   "High"
+  ],
+  [
+   "2026-12-11",
+   "80-90, gusts 100 by evening",
+   "High"
+  ],
+  [
+   "2026-12-12",
+   "",
+   "High"
+  ],
+  [
+   "2026-12-13",
+   "",
+   ""
+  ],
+  [
+   "2026-12-14",
+   "",
+   ""
+  ]
+ ]
+}
