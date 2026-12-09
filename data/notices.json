@@ -1,0 +1,42 @@
+[
+ {
+  "agency": "Met Service",
+  "when": "2026-12-08T23:00+05:00",
+  "text": "White alert for the whole country until 08:00 on 9 Dec. The system is now Cyclone Kaani, about 780 km east, and expected to become a severe cyclonic storm on Wednesday.",
+  "src": "Atoll Times",
+  "url": "https://atolltimes.mv/post/news/17915",
+  "expires": "2026-12-09T08:00+05:00"
+ },
+ {
+  "agency": "Government",
+  "when": "2026-12-08T15:00+05:00",
+  "label": "8 Dec",
+  "text": "A presidential task force is coordinating the response. NDMA has told households to place sandbags, councils are clearing drains and trimming trees, and the Majlis cancelled its 9 Dec sitting.",
+  "src": "Maldives Insight",
+  "url": "https://maldivesinsight.com/majlis-cancels-session-as-cyclone-kani-approaches-maldives/"
+ },
+ {
+  "agency": "Communications Authority",
+  "when": "2026-12-08T14:00+05:00",
+  "label": "8 Dec",
+  "text": "Working with operators to limit disruption to phone and internet services, with spares and repair crews sent towards the atolls most at risk.",
+  "src": "Edition.mv",
+  "url": "https://edition.mv/news/56410"
+ },
+ {
+  "agency": "Met Service",
+  "when": "2026-12-07T16:15+05:00",
+  "label": "7 Dec",
+  "text": "The system, about 1,040 km east, could become a cyclonic storm around 9 Dec.",
+  "src": "Sun",
+  "url": "https://english.sun.mv/111069"
+ },
+ {
+  "agency": "NDMA",
+  "when": "2026-12-05T19:47+05:00",
+  "label": "5 Dec",
+  "text": "Advisory to prepare homes and property for severe weather from 10 to 12 Dec.",
+  "src": "Sun",
+  "url": "https://english.sun.mv/111017"
+ }
+]

@@ -178,7 +178,24 @@ def parse_bulletin(text: str) -> dict:
         "sea": tidy(section(sea_part, "along & off Maldives", sea_stops)),
         "fishermen": tidy("Fishermen " + section(text, "Fishermen", ["Next Message", "Next bulletin"], 500)) if "fishermen" in text.lower() else "",
     }
-    return {"system": {"id": sysid, "name": nm.group(1) if nm else None, "bulletin": no, "issued": issued},
+    nxt = None
+    MON = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
+    m2 = re.search(r"(?<!no )Next\s+(?:message|bulletin)\s+(?:will\s+be\s+)?issued\s+at\s+(\d{4})\s*(?:hours|hrs)?\s*IST"
+                   r"(?:\s*(?:of|on)?\s*(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]{3,9}))?", text, re.I)
+    if m2 and issued:
+        base = datetime.fromisoformat(issued)
+        hh, mm = int(m2.group(1)[:2]), int(m2.group(1)[2:])
+        if hh < 24 and mm < 60:
+            mon = MON.get((m2.group(3) or "")[:3].lower())
+            if m2.group(2) and mon:   # explicit day and month name
+                year = base.year + (1 if mon < base.month else 0)
+                try: nxt = datetime(year, mon, int(m2.group(2)), hh, mm, tzinfo=IST).isoformat()
+                except ValueError: nxt = None
+            else:                     # time only: the first such time after issue
+                cand = base.replace(hour=hh, minute=mm, second=0, microsecond=0)
+                if cand <= base: cand += timedelta(days=1)
+                nxt = cand.isoformat()
+    return {"system": {"id": sysid, "name": nm.group(1) if nm else None, "bulletin": no, "issued": issued, "next": nxt},
             "track": track, "maldives_text": mtext}
 
 
@@ -300,6 +317,7 @@ def main() -> int:
         except Exception as e:
             errors[key] = repr(e)
 
+    data.pop("notices", None)  # official notices live in data/notices.json, edited by hand
     data["fetched_at"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
     data["errors"] = errors
     OUT.parent.mkdir(exist_ok=True)
