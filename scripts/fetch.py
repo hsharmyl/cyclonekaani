@@ -77,32 +77,43 @@ def get(url: str, **kw) -> requests.Response:
 
 # ---------- IMD ----------
 DEBUG = ROOT / "data" / "debug_imd.txt"
-TIMES = ["2330", "2030", "1730", "1430", "1130", "0830", "0530", "0230"]
 
 
-def guess_bulletin_url(last_no: int) -> str | None:
-    """IMD file names follow two patterns; try the next few numbers over today and yesterday."""
-    now = datetime.now(IST)
-    days = [now - timedelta(days=k) for k in (0, 1)]
+def guess_slots(since: datetime | None, expect: datetime | None) -> list[datetime]:
+    """Every :00 and :30 (IST) from now back to just before the last bulletin, expected time first.
+    File names can be an hour or so off the printed issue time, so the window starts 2 h early."""
+    now = datetime.now(IST).replace(second=0, microsecond=0)
+    now = now.replace(minute=0 if now.minute < 30 else 30)
+    start = max((since - timedelta(hours=2)) if since else now - timedelta(hours=26), now - timedelta(hours=26))
+    slots, t = [], now
+    while t >= start:
+        slots.append(t)
+        t -= timedelta(minutes=30)
+    if expect:
+        slots.sort(key=lambda s: abs((s - expect).total_seconds()))
+    return slots
+
+
+def guess_bulletin_url(last_no: int, since: datetime | None = None, expect: datetime | None = None) -> str | None:
+    """IMD file names follow two patterns; try the next two numbers at each half-hour since the last bulletin."""
     fails = 0
-    for no in range(last_no + 4, last_no, -1):
-        for d in days:
-            ds = d.strftime("%d%b%Y")
-            for hhmm in TIMES:
-                for url in (f"https://mausam.imd.gov.in/backend/assets/cyclone_pdf/{no}__National_Bulletin_No_{no}-{ds}_{hhmm}IST.pdf",
-                            f"https://mausam.imd.gov.in/Forecast/marquee_data/{no}.%20National%20Bulletin%20No%20{no}-{ds}_{hhmm}IST.pdf"):
-                    try:
-                        r = requests.head(url, headers=UA, timeout=6, allow_redirects=True)
-                        if r.ok and "pdf" in r.headers.get("content-type", "").lower():
-                            return url
-                    except requests.RequestException:
-                        fails += 1
-                        if fails > 6:  # IMD unreachable from here; stop probing
-                            return None
+    for no in (last_no + 1, last_no + 2):
+        for t in guess_slots(since, expect):
+            ds, hhmm = t.strftime("%d%b%Y"), t.strftime("%H%M")
+            for url in (f"https://mausam.imd.gov.in/backend/assets/cyclone_pdf/{no}__National_Bulletin_No_{no}-{ds}_{hhmm}IST.pdf",
+                        f"https://mausam.imd.gov.in/Forecast/marquee_data/{no}.%20National%20Bulletin%20No%20{no}-{ds}_{hhmm}IST.pdf"):
+                try:
+                    r = requests.head(url, headers=UA, timeout=6, allow_redirects=True)
+                    if r.ok and "pdf" in r.headers.get("content-type", "").lower():
+                        return url
+                except requests.RequestException:
+                    fails += 1
+                    if fails > 6:  # IMD unreachable from here; stop probing
+                        return None
     return None
 
 
-def latest_bulletin_url(last_no: int = 0) -> str:
+def latest_bulletin_url(last_no: int = 0, since: datetime | None = None, expect: datetime | None = None) -> str:
     r = get(CYCLONE_PAGE)
     html = r.text
     links = re.findall(r'["\']([^"\'<>]+?\.pdf)["\']', html, re.I)
@@ -119,7 +130,7 @@ def latest_bulletin_url(last_no: int = 0) -> str:
         key = (when, no)  # newest issue first, bulletin number breaks ties
         if best_key is None or key > best_key:
             best, best_key = urljoin(CYCLONE_PAGE, href.replace(" ", "%20")), key
-    guess = guess_bulletin_url(max(last_no, best_key[1] if best_key else 0))
+    guess = guess_bulletin_url(max(last_no, best_key[1] if best_key else 0), since, expect)
     if guess and (not best or int(re.search(r"No[ _.%20]*(\d+)", requests.utils.unquote(guess)).group(1)) > best_key[1]):
         return guess
     if not best:
@@ -419,7 +430,13 @@ def main() -> int:
     today = datetime.now(MVT).date().isoformat()
 
     try:
-        url = latest_bulletin_url(int(data.get("system", {}).get("bulletin") or 0))
+        prev = data.get("system", {})
+        iso = lambda v: datetime.fromisoformat(v).astimezone(IST) if v else None
+        try:
+            since, expect = iso(prev.get("issued")), iso(prev.get("next"))
+        except ValueError:
+            since = expect = None
+        url = latest_bulletin_url(int(prev.get("bulletin") or 0), since, expect)
         b = parse_bulletin(pdf_text(url))
         b["system"]["pdf"] = url
         prev = data.get("system", {})
