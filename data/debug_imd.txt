@@ -1,14 +1,14 @@
-status 200 bytes 39529
+status 200 bytes 39500
 /Forecast/marquee_data/ विज्ञप्ति 08.12.2026_1796718711.pdf
 /Forecast/marquee_data/ विज्ञप्ति 09.12.2026.pdf
 /Forecast/marquee_data/ विज्ञप्ति 30.11.26.pdf
-/Forecast/marquee_data/15. National Bulletin No 15-09Dec2026_1130IST.pdf
 /Forecast/marquee_data/ERF 03.12.26.pdf
 /Forecast/marquee_data/Monthly-Press_1795842228.pdf
 /Forecast/marquee_data/Press Release 09-12-2026.pdf
 /Forecast/marquee_data/Press release 17.10 egovernence.pdf
 /Forecast/marquee_data/Press_release_LRF_DJF_2026-27.pdf
 /Forecast/marquee_data/Tropical cyclone advisory  No.8  based on 0900 UTC of 09.12.2026.pdf
+/Forecast/marquee_data/Tropical cyclone advisory  No.8  based on 0900 UTC of 09.12.2026_1796820769.pdf
 /imd_latest/contents/pdf/FD2022POEMBOOK.pdf
 /imd_latest/contents/pdf/FD2022POSTERBOOK.pdf
 /imd_latest/contents/pdf/IMDposoco.pdf
