@@ -1,4 +1,4 @@
-"""Hourly fetch for the Maldives cyclone tracker.
+"""Data fetch for the Maldives cyclone tracker (run by GitHub Actions every 15 minutes).
 
 Writes data/data.json for index.html. Every source is optional: if one fails,
 the previous value in data.json is kept and the error is recorded.
@@ -6,7 +6,11 @@ the previous value in data.json is kept and the error is recorded.
 Sources
 - IMD cyclone page -> latest National Bulletin PDF -> track table, issue time,
   Maldives wind/sea text
-- Open-Meteo -> daily max wind and gusts per atoll, hourly wind grid for the map
+- Open-Meteo forecast -> daily max wind and gusts per atoll, wind grid for the map (hourly)
+- Open-Meteo marine -> Malé sea level, daily wave height per atoll (every 3 h)
+- Open-Meteo ensemble -> chance of gale per atoll in 3-hour steps (every 3 h)
+  Open-Meteo sources are refetched less often than the workflow runs, to stay
+  inside the free tier (10,000 weighted calls a day; each location counts).
 - aviationweather.gov -> METAR for Maldivian airports
 """
 from __future__ import annotations
@@ -47,6 +51,9 @@ ATOLLS = [
 GRID = {"lat0": -2.0, "lon0": 71.0, "d": 1.0, "nx": 14, "ny": 11}
 FORECAST_DAYS = 6  # model data runs this many days past today
 MARINE = "https://marine-api.open-meteo.com/v1/marine"
+ENSEMBLE = "https://ensemble-api.open-meteo.com/v1/ensemble"
+ENS_MODELS = ["ecmwf_ifs025", "gfs025", "icon_seamless"]   # first one that answers is used
+GALE_KMH = 62   # IMD: cyclonic storm / gale threshold, sustained wind
 TIDE_AT = (4.175, 73.51)  # Malé
 
 ROW = re.compile(
@@ -226,8 +233,7 @@ def atoll_daily(start: str) -> dict:
     p = {"latitude": ",".join(str(a[1]) for a in ATOLLS), "longitude": ",".join(str(a[2]) for a in ATOLLS),
          "daily": "wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum", "timezone": "Indian/Maldives",
          "start_date": start, "end_date": end_date(start), "wind_speed_unit": "kmh"}
-    js = get(OPEN_METEO, params=p).json()
-    js = js if isinstance(js, list) else [js]
+    js = check_locs(get(OPEN_METEO, params=p).json(), [(a[1], a[2]) for a in ATOLLS])
     out = {"dates": js[0]["daily"]["time"], "wind_max": {}, "gust_max": {}, "rain": {}, "model": "Open-Meteo best match"}
     for (isle, _, _), d in zip(ATOLLS, js):
         out["wind_max"][isle] = d["daily"]["wind_speed_10m_max"]
@@ -242,8 +248,7 @@ def wind_grid(start: str) -> dict:
     p = {"latitude": ",".join(f"{a:.1f}" for a, _ in pts), "longitude": ",".join(f"{b:.1f}" for _, b in pts),
          "hourly": "wind_speed_10m,wind_direction_10m", "timezone": "GMT", "wind_speed_unit": "kmh",
          "start_date": start, "end_date": end_date(start)}
-    js = get(OPEN_METEO, params=p).json()
-    js = js if isinstance(js, list) else [js]
+    js = check_locs(get(OPEN_METEO, params=p).json(), pts)
     times = js[0]["hourly"]["time"]
     idx = list(range(0, len(times), 3))
     u, v = [], []
@@ -266,6 +271,125 @@ def tide(start: str) -> dict:
     h = js["hourly"]
     return {"times": [t + "Z" for t in h["time"]], "height": h["sea_level_height_msl"],
             "source": "Open-Meteo marine model (sea level incl. tide)"}
+
+
+# extra points inside each atoll (north and south ends), so a long atoll is not judged on its capital alone
+ATOLL_SAMPLES = {
+    "Dhidhdhoo": [(7.05, 72.88)],
+    "Kulhudhuffushi": [(6.74, 72.95), (6.3, 72.66)],
+    "Funadhoo": [(6.31, 73.21), (6.05, 73.1)],
+    "Manadhoo": [(5.93, 73.39), (5.68, 73.33)],
+    "Ungoofaaru": [(5.92, 72.94), (5.46, 73.02)],
+    "Naifaru": [(5.54, 73.45), (5.28, 73.46)],
+    "Eydhafushi": [(5.32, 73.05), (4.88, 72.95)],
+    "Malé": [(4.61, 73.5), (3.89, 73.39)],
+    "Rasdhoo": [(4.4, 72.96), (4.09, 72.75)],
+    "Mahibadhoo": [(3.96, 72.75), (3.55, 72.84)],
+    "Felidhoo": [(3.74, 73.41), (3.35, 73.47)],
+    "Nilandhoo": [(3.29, 72.91), (2.91, 72.86)],
+    "Muli": [(3.13, 73.46), (2.79, 73.43)],
+    "Kudahuvadhoo": [(2.81, 72.85), (2.45, 72.9)],
+    "Veymandoo": [(2.46, 73.2)],
+    "Fonadhoo": [(2.07, 73.56), (1.79, 73.39)],
+    "Viligili": [(0.89, 73.33), (0.39, 73.41)],
+    "Thinadhoo": [(0.63, 73.06), (0.26, 73.12)],
+    "Fuvahmulah": [],
+    "Hithadhoo": [(-0.57, 73.2)],
+}
+GALE_BLOCK_H = 3
+GALE_EVERY_S = 3 * 3600   # ensemble runs only update every 6 to 12 hours
+
+
+REFRESH_S = {"atoll_daily": 3600, "wind_grid": 3600, "tide": 3 * 3600, "waves": 3 * 3600, "gale_chance": GALE_EVERY_S}
+
+
+def fresh(data: dict, key: str) -> bool:
+    """True if this source was fetched recently enough to skip it this run."""
+    if key not in REFRESH_S or not data.get(key):
+        return False
+    if key == "gale_chance" and "times" not in data[key]:
+        return False   # old daily format
+    try:
+        age = datetime.now(timezone.utc) - datetime.fromisoformat(data.get("updated", {})[key])
+        return age.total_seconds() < REFRESH_S[key]
+    except Exception:
+        return False
+
+
+def check_locs(js, pts) -> list:
+    """Multi-location responses must match the request one-to-one, in order."""
+    js = js if isinstance(js, list) else [js]
+    if len(js) != len(pts):
+        raise RuntimeError(f"asked for {len(pts)} locations, got {len(js)}")
+    for (la, lo), loc in zip(pts, js):
+        if abs(loc.get("latitude", 99) - la) > 0.3 or abs(loc.get("longitude", 999) - lo) > 0.3:
+            raise RuntimeError(f"location mismatch at {la},{lo}: got {loc.get('latitude')},{loc.get('longitude')}")
+    return js
+
+
+def gale_chance(start: str) -> dict:
+    """Per atoll and 3-hour block: share of ensemble members with sustained wind >= 62 km/h at any sample point."""
+    pts = [(isle, lat, lon) for isle, lat, lon in ATOLLS] + [(isle, la, lo) for isle, ex in ATOLL_SAMPLES.items() for la, lo in ex]
+    last = None
+    for model in ENS_MODELS:
+        p = {"latitude": ",".join(str(x[1]) for x in pts), "longitude": ",".join(str(x[2]) for x in pts),
+             "hourly": "wind_speed_10m", "models": model, "timezone": "Indian/Maldives", "wind_speed_unit": "kmh",
+             "start_date": start, "end_date": end_date(start)}
+        try:
+            js = check_locs(get(ENSEMBLE, params=p).json(), [(x[1], x[2]) for x in pts])
+        except requests.HTTPError as e:
+            if e.response is not None and e.response.status_code == 429:
+                raise   # over quota: trying another model only adds load
+            last = e
+            continue
+        except Exception as e:
+            last = e
+            continue
+        # per atoll, per member: worst hourly wind across that atoll's points
+        worst, times = {}, None
+        for (isle, _, _), loc in zip(pts, js):
+            h = loc.get("hourly", {})
+            keys = sorted(k for k in h if k.startswith("wind_speed_10m"))
+            if not keys: continue
+            times = times or h["time"]
+            w = worst.setdefault(isle, {})
+            for k in keys:
+                cur = w.setdefault(k, [None] * len(h["time"]))
+                for i, v in enumerate(h[k]):
+                    if v is not None and (cur[i] is None or v > cur[i]): cur[i] = v
+        n_members = max((len(w) for w in worst.values()), default=0)
+        if not worst or n_members < 10:
+            last = RuntimeError(f"{model}: {n_members} members")
+            continue
+        blocks = list(range(0, len(times), GALE_BLOCK_H))
+        now_local = (datetime.now(timezone.utc) + timedelta(hours=5)).strftime("%Y-%m-%dT%H:00")
+        h0 = next((i for i, t in enumerate(times) if t >= now_local), 0)   # "from now" ignores hours already past
+        chance, anytime = {}, {}
+        for isle, w in worst.items():
+            row = []
+            for b in blocks:
+                hit = tot = 0
+                for vals in w.values():
+                    seg = [v for v in vals[b:b + GALE_BLOCK_H] if v is not None]
+                    if not seg: continue
+                    tot += 1
+                    hit += max(seg) >= GALE_KMH
+                row.append(round(100 * hit / tot) if tot else None)
+            chance[isle] = row
+            ok = [vals[h0:] for vals in w.values() if any(v is not None for v in vals[h0:])]
+            anytime[isle] = round(100 * sum(max(v for v in vals if v is not None) >= GALE_KMH for vals in ok) / len(ok)) if ok else None
+        return {"model": model, "members": n_members, "threshold_kmh": GALE_KMH, "block_h": GALE_BLOCK_H,
+                "times": [times[b] for b in blocks], "chance": chance, "any": anytime, "any_from": times[h0],
+                "updated": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+    raise RuntimeError(f"no ensemble model answered: {last!r}")
+
+
+def waves(start: str) -> dict:
+    p = {"latitude": ",".join(str(a[1]) for a in ATOLLS), "longitude": ",".join(str(a[2]) for a in ATOLLS),
+         "daily": "wave_height_max", "timezone": "Indian/Maldives", "start_date": start, "end_date": end_date(start)}
+    js = check_locs(get(MARINE, params=p).json(), [(a[1], a[2]) for a in ATOLLS])
+    out = {isle: loc["daily"]["wave_height_max"] for (isle, _, _), loc in zip(ATOLLS, js)}
+    return {"dates": js[0]["daily"]["time"], "max_m": out, "source": "Open-Meteo marine model"}
 
 
 def iso_utc(v) -> str | None:
@@ -311,9 +435,13 @@ def main() -> int:
     except Exception as e:  # keep last good bulletin
         errors["imd"] = repr(e)
 
-    for key, fn in (("atoll_daily", lambda: atoll_daily(today)), ("wind_grid", lambda: wind_grid(today)), ("metar", metar), ("tide", lambda: tide(today))):
+    for key, fn in (("atoll_daily", lambda: atoll_daily(today)), ("wind_grid", lambda: wind_grid(today)), ("metar", metar), ("tide", lambda: tide(today)),
+                     ("gale_chance", lambda: gale_chance(today)), ("waves", lambda: waves(today))):
+        if fresh(data, key):
+            continue
         try:
             data[key] = fn()
+            data.setdefault("updated", {})[key] = datetime.now(timezone.utc).isoformat(timespec="seconds")
         except Exception as e:
             errors[key] = repr(e)
 

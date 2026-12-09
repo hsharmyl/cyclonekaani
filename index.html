@@ -11,7 +11,7 @@
 /* VOICE: a storm desk, quiet and exact; only IMD and model numbers
    IDEA: a weather app storm view: wind flowing round the eye, camera flying in over the atolls
    PICTURE: full-width night map, white wind streaks, rotating storm glyph, track line
-   COLOUR and TYPE: Agent-Ready greys; red only for an atoll inside 100 km; Inter
+   COLOUR and TYPE: Agent-Ready greys; red only for danger state (atoll inside 100 km, gale zone, gale chance); Inter
    LAYOUT: one-line title, map, timeline, closest approach, Maldives waters by day */
 :root{color-scheme:light;--bg-app:#fafafa;--bg-surface:#fff;--bg-subtle:#f4f4f5;--border:#e4e4e7;--fill-2:#e4e4e7;--ink:#18181b;--ink-2:#3f3f46;--muted:#71717a;--faint:#a1a1aa;--on-ink:#fff;--heat:24 24 27;--focus:#3b82f6;--ease:cubic-bezier(.22,1,.36,1)}
 /* Dark: Agent-Ready defines light only; this mirrors its grey scale. */
@@ -195,10 +195,27 @@ tr:last-child td{border-bottom:0}
   <div class="fig" style="position:relative;height:120px"><svg id="tide" style="position:absolute;inset:0;width:100%;height:100%"></svg></div>
 </section>
 
+<style>
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:8px;background:var(--bg-subtle);margin:0 0 12px}
+.seg button{min-height:36px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:500 13px Inter,system-ui,sans-serif;cursor:pointer;transition:background 150ms var(--ease),color 150ms var(--ease)}
+.seg button[aria-pressed=true]{background:var(--bg-surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .05)}
+#mxNote{margin:0 0 12px;font-size:13px;color:var(--muted)}
+.gc{display:grid;grid-template-columns:max-content minmax(170px,1fr) 38px;column-gap:8px;row-gap:3px;align-items:center;font-size:13px;min-width:min-content}
+.gc .gl{color:var(--ink);white-space:nowrap;position:sticky;left:0;background:var(--bg-surface);padding-right:2px;z-index:1}
+.gc .ga{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.gc .gh{color:var(--muted);font-size:12px}
+.gdays{display:flex;align-self:end}.gdays span{flex:1;margin-left:3px;line-height:1.25;overflow:hidden}.gdays span:first-child{margin-left:0}.gdays b{display:block;font-weight:500;color:var(--ink)}
+.gcells{display:flex;height:22px}.gday i.go{cursor:pointer}
+.gday{flex:1;display:flex;margin-left:3px;border-radius:3px;overflow:hidden;background:var(--bg-subtle)}.gday:first-child{margin-left:0}
+.gday i{flex:1;transition:background 200ms var(--ease)}
+.gcur{position:relative;pointer-events:none;align-self:stretch}.gcur b{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--ink);opacity:.35}
+.gkey{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:12px;color:var(--muted)}.gkey span{display:flex;align-items:center;gap:6px}.gkey i{width:14px;height:10px;border-radius:2px;display:block}
+</style>
 <section class="card" id="mxCard" hidden>
-  <h2>Model gusts by atoll, km/h</h2>
-  <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">Open-Meteo weather model, not IMD: highest gust each day at the atoll capital. The model's storm path differs slightly from IMD's, so its worst-hit atoll can differ from the list above.</p>
-  <div style="overflow-x:auto"><table class="wx" id="mx"></table></div>
+  <h2>Model outlook by atoll</h2>
+  <div class="seg" role="group" aria-label="Show" id="mxTabs"></div>
+  <p id="mxNote"></p>
+  <div style="overflow-x:auto"><table class="wx" id="mx"></table><div id="gale" hidden></div></div>
 </section>
 
 <p style="margin:0;font-size:12px;color:var(--muted)" id="src">&nbsp;</p>
@@ -264,7 +281,8 @@ function load(d){
    LEDE=`IMD bulletin No. ${d.system.bulletin}: the storm centre ${where}. Its closest point to Malé is about ${r10(male.cpa.d)}\u00a0km.`;
    if(ledeOK)$('lede').textContent=LEDE}
   fresh();
-  table();warnings();matrix();legend();days();tide();notices();
+  GZ.k=null;
+  table();warnings();try{matrix()}catch(e){$('mxCard').hidden=true;console.error(e)}legend();days();tide();notices();
   {const pk=TR.reduce((m,p)=>vmaxOf(p)>vmaxOf(m)?p:m,TR[0]);$('wsPeak').textContent=`IMD expects ${d.system.name?d.system.name[0]+d.system.name.slice(1).toLowerCase()+"'s":'the storm\'s'} strongest winds near the centre at ${pk.w} km/h, gusting ${pk.g}, around ${fmtS(pk.t)}.`}
   const iss=parseT(d.system.issued);
   $('src').textContent=`IMD National Bulletin No. ${d.system.bulletin} (${d.system.id}), issued ${fmtS(iss)} Maldives time${d.fetched_at?', fetched '+fmtS(parseT(d.fetched_at)):''}. `+(grid?'Wind streaks: IMD centre and intensity near the storm, Open-Meteo model elsewhere. ':'Wind streaks modelled from the IMD centre and intensity. ')+'Not an official warning: follow the Maldives Meteorological Service and NDMA.';
@@ -279,7 +297,7 @@ function fresh(){
 }
 setInterval(()=>{fresh();notices()},60e3);
 function days(){const el=$('days'),nd=(TE-T0)/(24*H),room=(el.clientWidth||600)/nd,short=room<64,step=room<30?2:1;const out=[];let i=0;for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t+=24*H,i++){if(i%step)continue;const pc=(t-T0)/(TE-T0)*100;out.push(`<span style="left:${pc.toFixed(2)}%">${short?'':WD[mv(t).getUTCDay()]+' '}${mv(t).getUTCDate()}</span>`)}el.innerHTML=out.join('')}
-function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${cc(c)}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')}
+function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${cc(c)}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')+'<div style="white-space:normal"><i style="background:rgba(239,68,68,.35);outline:1.25px solid rgba(239,68,68,.7);height:8px;flex:none"></i>Rough gale zone near the centre, 62+ km/h: size assumed, not from IMD. Gales can occur outside it.</div>'}
 function aria(){slider.setAttribute('aria-valuetext',fmt(cur))}
 
 let CURS=[],TA=0,TB=1;
@@ -310,7 +328,8 @@ function table(){
   box.querySelectorAll('.row').forEach(r=>{const go=()=>{cur=clamp(+r.dataset.t,T0,TE);playing=false;outro=false;$('play').textContent='Play';slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();redraw();stage.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})};
     r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
 }
-function cursors(){const x=((cur-TA)/(TB-TA)*100),v=cur>TB||cur<TA?'0':'.3';for(const l of CURS){l.style.left=x.toFixed(2)+'%';l.style.opacity=v}}
+function cursors(){const x=((cur-TA)/(TB-TA)*100),v=cur>TB||cur<TA?'0':'.3';for(const l of CURS){l.style.left=x.toFixed(2)+'%';l.style.opacity=v}
+  if(GCUR){const gx=(cur-GT0)/(GT1-GT0)*100;GCUR.style.left=gx.toFixed(2)+'%';GCUR.style.opacity=gx<0||gx>100?'0':''}}
 function warnings(){
   const cut=x=>String(x||'').replace(/\s*\((?:i{1,3}|iv|vi{0,3}|ix|x)\)(?:\s.*)?$/,'').replace(/[\s•]+$/,'');
   const mt=D.maldives_text&&{wind:cut(D.maldives_text.wind),sea:cut(D.maldives_text.sea),fishermen:cut(D.maldives_text.fishermen)};
@@ -341,12 +360,49 @@ function tide(){
     svg.innerHTML=ticks+`<text x="0" y="${y(hi)+4}" font-size="11" style="fill:var(--muted)">${hi.toFixed(1)} m</text><text x="0" y="${y(lo)+4}" font-size="11" style="fill:var(--muted)">${lo.toFixed(1)} m</text><path d="${d}" fill="none" style="stroke:var(--ink)" stroke-width="1.5"/><line id="tideCur" x1="${cx}" x2="${cx}" y1="0" y2="${H2-16}" style="stroke:var(--ink)" stroke-opacity=".3"/>`};
   draw();new ResizeObserver(draw).observe(svg);
 }
+let MXT='gale',MXPICK=false;
+const MXV={
+  gale:{tab:'Gale chance',get:d=>d.gale_chance&&d.gale_chance.times&&!(Date.now()-Date.parse(d.gale_chance.updated)>12*H)&&{dates:d.gale_chance.times,rows:d.gale_chance.chance},
+        note:d=>`Share of model runs showing gale-force winds (62 km/h or more) at sampled points in each atoll, in 3-hour steps: ${d.gale_chance.members} runs of the ${({ecmwf_ifs025:'ECMWF',gfs025:'GFS',icon_seamless:'ICON'})[d.gale_chance.model]||d.gale_chance.model} ensemble model, not IMD. These models are too coarse to capture the storm's core and usually read low near it. Where this differs from IMD's forecast for Maldivian waters, follow IMD.${d.gale_chance.updated?' Fetched '+hm(Date.parse(d.gale_chance.updated))+' Maldives time.':''}`},
+  gust:{tab:'Gusts',get:d=>d.atoll_daily&&{dates:d.atoll_daily.dates,rows:d.atoll_daily.gust_max},fmt:v=>Math.round(v),lo:30,hi:120,
+        note:()=>"Highest gust each day at the atoll capital, km/h. Open-Meteo weather model, not IMD. The model's storm path differs slightly from IMD's, so its worst-hit atoll can differ from the list above."},
+  wave:{tab:'Waves',get:d=>d.waves&&{dates:d.waves.dates,rows:d.waves.max_m},fmt:v=>(+v).toFixed(1),lo:.5,hi:4,
+        note:()=>"Highest significant wave height each day near the atoll capital, in metres: the average of the highest third of waves, so single waves can be nearly twice as high. Open-Meteo marine model, not IMD, and too coarse to capture the storm itself. Reef and lagoon shores see less, exposed outer shores can see more."}};
+const GB=[[75,.95],[50,.75],[25,.55],[10,.36],[2,.2]],HATCH='repeating-linear-gradient(135deg,var(--fill-2) 0 2px,transparent 2px 5px)',gBand=v=>{for(const [lo,o] of GB)if(v>=lo)return o;return 0};
+let GCUR=null,GT0=0,GT1=1;
+function galeChart(){
+  const g=D.gale_chance,step=(g.block_h||3)*H,ts=g.times.map(t=>Date.parse(t+'+05:00'));GT0=ts[0];GT1=ts[ts.length-1]+step;
+  const days=[];ts.forEach((t,i)=>{const k=mv(t).toISOString().slice(0,10);if(!days.length||days[days.length-1].k!==k)days.push({k,t,idx:[]});days[days.length-1].idx.push(i)});
+  const col=v=>{if(v==null)return `background:${HATCH}`;const o=gBand(v);return o?`background:rgba(239,68,68,${o})`:''};let gaps=false;
+  let h=`<div class="gl gh" style="grid-row:1"></div><div class="gdays gh" style="grid-row:1;grid-column:2">${days.map(d=>{const x=mv(d.t);return `<span style="flex:${d.idx.length}">${WD[x.getUTCDay()]}<b>${x.getUTCDate()}</b></span>`}).join('')}</div><div class="ga gh" style="grid-row:1;grid-column:3;font-weight:400">from now</div>`;
+  let r=2;
+  for(const a of ATOLLS){const row=g.chance[a.isle];if(!Array.isArray(row))continue;const any=g.any&&g.any[a.isle];
+    if(row.some(v=>v==null))gaps=true;
+    let pk=-1;row.forEach((v,i)=>{if(v!=null&&(pk<0||v>row[pk]))pk=i});
+    const say=pk<0?'no data':row[pk]<2?'under 2% at all times':`highest ${row[pk]}% around ${hm(ts[pk]+step/2)}`;
+    h+=`<div class="gl" style="grid-row:${r}">${esc(a.atoll)}</div><div class="gcells" style="grid-row:${r};grid-column:2" role="img" aria-label="${esc(a.atoll)}: ${say}${any==null?'':`, ${any}% from now`}">${days.map(d=>`<div class="gday" style="flex:${d.idx.length}">${d.idx.map(i=>{const t=ts[i]+step/2,go=t>=T0&&t<=TE;return `<i${go?' class="go"':''} data-t="${t}" title="${hm(ts[i])}: ${row[i]==null?'no data':row[i]+'%'}" style="${col(row[i])}"></i>`}).join('')}</div>`).join('')}</div><div class="ga" style="grid-row:${r};grid-column:3">${any==null?'':any+'%'}</div>`;r++}
+  h+=`<div class="gcur" style="grid-row:2/${r};grid-column:2"><b></b></div>`;
+  $('gale').innerHTML=`<div class="gc">${h}</div><div class="gkey">Chance of gale in that 3-hour step<span><i style="background:var(--bg-subtle)"></i>under 2%</span>${[...GB].reverse().map(([lo,o],i,a)=>`<span><i style="background:rgba(239,68,68,${o})"></i>${lo}${i<a.length-1?'–'+(a[i+1][0]-1):'+'}%</span>`).join('')}${gaps?`<span><i style="background:${HATCH};outline:1px solid var(--border)"></i>no data</span>`:''}</div>`;
+  GCUR=$('gale').querySelector('.gcur b');
+  $('gale').querySelectorAll('.gcells i.go').forEach(c=>c.onclick=()=>{const t=+c.dataset.t;if(t<T0||t>TE)return;cur=t;playing=false;outro=false;$('play').textContent='Play';slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();redraw();stage.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})});
+  cursors();
+}
 function matrix(){
-  const m=D.atoll_daily;if(!m||!m.dates){$('mxCard').hidden=true;return}
-  $('mxCard').hidden=false;
-  const head='<thead><tr><th>Atoll</th>'+m.dates.map(d=>{const x=mv(Date.parse(d+'T12:00+05:00'));return `<th class="n">${WD[x.getUTCDay()]} ${x.getUTCDate()}</th>`}).join('')+'</tr></thead>';
-  const body=ATOLLS.map(a=>{const r=m.gust_max?.[a.isle];if(!r)return'';
-    return `<tr><td>${esc(a.atoll)}</td>`+r.map(v=>{const n=Number(v);const o=isFinite(n)?clamp((n-30)/90,0,1):0;return `<td class="c" style="background:rgb(var(--heat) / ${(o*.85).toFixed(2)});color:${o>.5?'var(--on-ink)':'var(--ink)'}">${isFinite(n)?Math.round(n):''}</td>`}).join('')+'</tr>'}).join('');
+  const avail=Object.keys(MXV).filter(k=>{const v=MXV[k].get(D);return v&&v.dates&&v.rows});
+  if(!avail.length){$('mxCard').hidden=true;return}
+  $('mxCard').hidden=false;if(!MXPICK||!avail.includes(MXT))MXT=avail[0];
+  const tabs=$('mxTabs');
+  if(tabs.dataset.k!==avail.join()){tabs.dataset.k=avail.join();
+    tabs.innerHTML=avail.map(k=>`<button type="button" data-k="${k}">${MXV[k].tab}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{MXT=b.dataset.k;MXPICK=true;matrix()})}
+  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===MXT));
+  const cfg=MXV[MXT],m=cfg.get(D);$('mxNote').textContent=cfg.note(D);
+  if(MXT==='gale'){$('mx').hidden=true;$('gale').hidden=false;galeChart();return}
+  $('mx').hidden=false;$('gale').hidden=true;GCUR=null;
+  const head='<thead><tr><th>Atoll</th>'+m.dates.map(d=>{const x=mv(Date.parse(d.slice(0,10)+'T12:00+05:00'));return `<th class="n">${WD[x.getUTCDay()]} ${x.getUTCDate()}</th>`}).join('')+'</tr></thead>';
+  const body=ATOLLS.map(a=>{const r=m.rows[a.isle];if(!r)return'';
+    return `<tr><td>${esc(a.atoll)}</td>`+r.map(v=>{const n=Number(v),ok=v!=null&&isFinite(n),o=ok?clamp((n-cfg.lo)/(cfg.hi-cfg.lo),0,1):0;
+      return `<td class="c" style="background:rgb(var(--heat) / ${(o*.85).toFixed(2)});color:${o>.5?'var(--on-ink)':'var(--ink)'}">${ok?esc(cfg.fmt(n)):''}</td>`}).join('')+'</tr>'}).join('');
   $('mx').innerHTML=head+'<tbody>'+body+'</tbody>';
 }
 
@@ -423,7 +479,25 @@ function drawBase(){
   const lx=X(80.75),ly=Y(7.6);if(lx>40&&lx<W-60&&ly>100&&ly<Hh-40){xB.fillStyle=MC.place;xB.font='500 12px Inter,system-ui,sans-serif';xB.textAlign='center';xB.fillText('Sri Lanka',lx,ly);xB.textAlign='start'}
 }
 
-let spin=0,LB=[];
+let spin=0,LB=[],GZ={k:null,ring:null};
+// outer edge of 62+ km/h winds along 72 bearings, in lat/lon
+function galeRing(){
+  const k=Math.round(cur/6e5);if(GZ.k===k)return GZ.ring;GZ.k=k;GZ.ring=null;
+  if(cur>TF||vmaxOf(P.near)<62)return null;
+  const p=P,ring=[];let any=false;
+  for(let b=0;b<72;b++){const th=b*Math.PI/36,ex=Math.sin(th),ny=Math.cos(th);let edge=0,miss=0;
+    for(let r=5;r<=600;r+=5){const lat=p.lat+r*ny/110.57,lon=p.lon+r*ex/(111.32*Math.cos(rad(lat)));const w=wind(lat,lon,cur,p),v=Math.hypot(w[0],w[1]);
+      if(v>=62){edge=r;miss=0}else if(edge&&++miss>3)break}
+    if(edge)any=true;const lat=p.lat+edge*ny/110.57;ring.push([lat,p.lon+edge*ex/(111.32*Math.cos(rad(lat)))])}
+  GZ.ring=any?ring:null;return GZ.ring;
+}
+function scaleBar(){
+  const kpp=110.57/sc(),nice=[10,25,50,100,200,250,500,1000];let km=nice[0];for(const n of nice)if(n/kpp<=120)km=n;
+  const len=km/kpp,x=14,y=Hh-40;
+  xT.strokeStyle=MC.halo;xT.lineWidth=4;xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke();
+  xT.strokeStyle=MC.day;xT.lineWidth=1.5;xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke();
+  label(km+' km',x+len+6,y+3,'start',MC.day,500);LB.push([x-4,y-16,len+60,22]);
+}
 function free(b){const hud=W<600?[[0,0,W,64],[0,Hh-24,W,24]]:[[0,0,W,60],[0,Hh-24,W,24]];for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
 function label(txt,x,y,al,col,weight){xT.font=`${weight} 12px Inter,system-ui,sans-serif`;xT.textAlign=al;xT.lineJoin='round';xT.lineWidth=3;xT.strokeStyle=MC.halo;xT.strokeText(txt,x,y);xT.fillStyle=col;xT.fillText(txt,x,y);xT.textAlign='start'}
 const hud={};
@@ -434,6 +508,10 @@ function drawTop(){
   // storm exclusion first so labels avoid it
   const V=vmaxOf(c.near),r=clamp(10+V/7,14,26)*(cam.sw<8?1.2:1),sxp=X(c.lon),syp=Y(c.lat);
   if(live)LB.push([sxp-r*1.3,syp-r*1.3,r*2.6,r*2.6]);
+  scaleBar();
+  const gz=live&&galeRing();
+  if(gz){xT.beginPath();gz.forEach(([la,lo],i)=>i?xT.lineTo(X(lo),Y(la)):xT.moveTo(X(lo),Y(la)));xT.closePath();
+    xT.fillStyle='rgba(239,68,68,.12)';xT.fill();xT.strokeStyle='rgba(239,68,68,.7)';xT.lineWidth=1.25;xT.stroke()}
   // track by category
   xT.lineCap='round';
   for(let i=1;i<TR.length;i++){const a=TR[i-1],b=TR[i],col=cc(catOf(b));
