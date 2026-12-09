@@ -43,7 +43,7 @@ ATOLLS = [
     ("Dhidhdhoo", 6.89, 73.11), ("Kulhudhuffushi", 6.62, 73.07), ("Funadhoo", 6.15, 73.29),
     ("Manadhoo", 5.77, 73.41), ("Ungoofaaru", 5.67, 73.03), ("Naifaru", 5.44, 73.37),
     ("Eydhafushi", 5.10, 73.07), ("Malé", 4.175, 73.51), ("Rasdhoo", 4.26, 72.99),
-    ("Mahibadhoo", 3.78, 72.97), ("Felidhoo", 3.47, 73.55), ("Nilandhoo", 3.06, 72.89),
+    ("Mahibadhoo", 3.757, 72.969), ("Felidhoo", 3.47, 73.55), ("Nilandhoo", 3.06, 72.89),
     ("Muli", 2.92, 73.58), ("Kudahuvadhoo", 2.67, 72.89), ("Veymandoo", 2.19, 73.10),
     ("Fonadhoo", 1.83, 73.50), ("Viligili", 0.76, 73.44), ("Thinadhoo", 0.53, 73.00),
     ("Fuvahmulah", -0.30, 73.42), ("Hithadhoo", -0.61, 73.09),
@@ -265,6 +265,7 @@ BANDS = [  # id, km/h range, kt range (IMD legend)
 ]
 BANDS_TITLE = "QUADRANT WIND DISTRIBUTION"
 BANDS_CHECK = ROOT / "data" / "imd_bands_check.jpg"
+ISLANDS = ROOT / "data" / "islands.json"   # inhabited islands + operating resorts with coordinates (CC0 dataset)
 BANDS_LINE_TOL = 0.05     # deg: every zone line must sit this close to a whole or half degree
 BANDS_SCALE_TOL = 0.01    # lon and lat scales must agree within 1 %
 BANDS_ANCHOR_KM = 15      # first forecast dot to table row 1
@@ -799,8 +800,25 @@ def bands_from_image(im, track: list[dict]) -> tuple[dict, dict]:
         vals = [cap] + [band_at(la, lo) for la, lo in ATOLL_SAMPLES.get(name, [])]
         atolls[name] = {"capital": cap, "max": max(vals, key=rank), "min": min(vals, key=rank)}
         points.append((name, [(lat, lon)] + list(ATOLL_SAMPLES.get(name, []))))
+    # every inhabited island and operating resort (data/islands.json): band at the island's own coordinates
+    islands = {}
+    try:
+        isl = json.loads(ISLANDS.read_text())
+        for kind in ("inhabited", "resorts"):
+            rows = []
+            for name, atoll, la, lo in isl.get(kind, []):
+                try:
+                    rows.append([name, atoll, band_at(la, lo)])
+                except BandsError:
+                    rows.append([name, atoll, None])   # outside the picture: no reading
+            islands[kind] = rows
+    except Exception as e:
+        print("imd_bands islands skipped:", repr(e))
     dbg = {"fit": fit, "outlines": outlines, "points": points, "masks": {k: masks[k][0] for k in keep}, "box": box}
-    return {"bands": bands, "atolls": atolls}, dbg
+    out = {"bands": bands, "atolls": atolls}
+    if islands:
+        out["islands"] = islands
+    return out, dbg
 
 
 def write_bands_check(im, dbg, path=BANDS_CHECK, title=""):
@@ -1194,7 +1212,7 @@ def main() -> int:
         no = b["system"]["bulletin"]
         old = data.get("imd_bands") or {}
         old_err = (data.get("errors") or {}).get("imd_bands", "")
-        if old.get("bulletin") == no and no:
+        if old.get("bulletin") == no and no and "islands" in old:
             pass                                   # already read for this bulletin
         elif old_err.startswith(f"bulletin {no}:") and no and not old:
             errors["imd_bands"] = old_err          # already failed for this bulletin; do not retry every run

@@ -99,7 +99,16 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
     <div><div class="t" id="hT">&nbsp;</div><div class="w" id="hW"></div><div class="s" id="hS">&nbsp;</div></div>
     <div class="r"><div class="big" id="hN">&nbsp;</div><div class="s" id="hNs">&nbsp;</div></div>
   </div>
+  <div class="zc" role="group" aria-label="Map zoom">
+    <button type="button" id="zIn" aria-label="Zoom in">+</button><button type="button" id="zOut" aria-label="Zoom out">&minus;</button><button type="button" id="zFit" aria-label="Back to the storm view" hidden>Fit</button>
+  </div>
 </section>
+<style>
+.zc{position:absolute;right:12px;bottom:36px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.zc button{min-width:40px;min-height:40px;padding:0 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg-surface);color:var(--ink);font:600 18px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 1px 2px rgb(0 0 0 / .08);transition:background 150ms var(--ease)}
+.zc button:hover{background:var(--bg-subtle)}.zc #zFit{font-size:13px}
+.stage{touch-action:pan-y}.stage.uz{touch-action:none;cursor:grab}.stage.uz.drag{cursor:grabbing}
+</style>
 
 <style>
 .tl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
@@ -121,6 +130,26 @@ input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--ink)}
   </div>
   <div class="legend" id="legend"></div>
 </section>
+
+<section class="card" id="bandCard" hidden>
+  <h2>Atolls in IMD's wind areas</h2>
+  <p class="cdesc" id="bandNote"></p>
+  <div id="bandList"></div>
+</section>
+<style>
+#bandList .bg{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+#bandList .bg:first-child{border-top:0}
+#bandList .sw{width:14px;height:14px;border-radius:3px;margin-top:3px}
+#bandList .bk{font:600 20px/1.1 var(--display,Inter)}
+#bandList .bk small{font:500 13px Inter,system-ui,sans-serif;color:var(--muted);margin-left:4px}
+#bandList .at{margin-top:4px;color:var(--ink)}
+#bandList .pt{margin-top:2px;font-size:13px;color:var(--muted)}
+#bandList .isd{margin-top:8px}#bandList .isd summary{cursor:pointer;font-size:14px;color:var(--ink-2);min-height:44px;display:flex;align-items:center}
+#bandList .isd summary{list-style:none;text-decoration:underline;text-underline-offset:3px}#bandList .isd summary::-webkit-details-marker{display:none}
+#bandList .isd summary::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:0 0 3px 10px;transition:transform 150ms var(--ease)}
+#bandList .isd[open] summary::after{transform:rotate(-135deg);margin-bottom:-3px}
+#bandList .il{font-size:14px;line-height:1.5;margin:4px 0 0;color:var(--ink-2)}#bandList .il b{font-weight:600;color:var(--ink)}
+</style>
 
 <style>
 .card{background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;padding:16px}
@@ -260,7 +289,7 @@ tr:last-child td{border-bottom:0}
 
 <script>
 {
-const ATOLLS=[['Haa Alif','Dhidhdhoo',6.89,73.11],['Haa Dhaalu','Kulhudhuffushi',6.62,73.07],['Shaviyani','Funadhoo',6.15,73.29],['Noonu','Manadhoo',5.77,73.41],['Raa','Ungoofaaru',5.67,73.03],['Lhaviyani','Naifaru',5.44,73.37],['Baa','Eydhafushi',5.10,73.07],['Kaafu','Malé',4.175,73.51],['Alif Alif','Rasdhoo',4.26,72.99],['Alif Dhaal','Mahibadhoo',3.78,72.97],['Vaavu','Felidhoo',3.47,73.55],['Faafu','Nilandhoo',3.06,72.89],['Meemu','Muli',2.92,73.58],['Dhaalu','Kudahuvadhoo',2.67,72.89],['Thaa','Veymandoo',2.19,73.10],['Laamu','Fonadhoo',1.83,73.50],['Gaafu Alif','Viligili',0.76,73.44],['Gaafu Dhaalu','Thinadhoo',0.53,73.00],['Gnaviyani','Fuvahmulah',-0.30,73.42],['Seenu','Hithadhoo',-0.61,73.09]].map(a=>({atoll:a[0],isle:a[1],lat:a[2],lon:a[3]}));
+const ATOLLS=[['Haa Alif','Dhidhdhoo',6.89,73.11],['Haa Dhaalu','Kulhudhuffushi',6.62,73.07],['Shaviyani','Funadhoo',6.15,73.29],['Noonu','Manadhoo',5.77,73.41],['Raa','Ungoofaaru',5.67,73.03],['Lhaviyani','Naifaru',5.44,73.37],['Baa','Eydhafushi',5.10,73.07],['Kaafu','Malé',4.175,73.51],['Alif Alif','Rasdhoo',4.26,72.99],['Alif Dhaal','Mahibadhoo',3.757,72.969],['Vaavu','Felidhoo',3.47,73.55],['Faafu','Nilandhoo',3.06,72.89],['Meemu','Muli',2.92,73.58],['Dhaalu','Kudahuvadhoo',2.67,72.89],['Thaa','Veymandoo',2.19,73.10],['Laamu','Fonadhoo',1.83,73.50],['Gaafu Alif','Viligili',0.76,73.44],['Gaafu Dhaalu','Thinadhoo',0.53,73.00],['Gnaviyani','Fuvahmulah',-0.30,73.42],['Seenu','Hithadhoo',-0.61,73.09]].map(a=>({atoll:a[0],isle:a[1],lat:a[2],lon:a[3]}));
 // IMD scale: code, name, colour, lower bound of sustained wind km/h
 const CAT=[['D','Depression','#a1a1aa',31],['DD','Deep depression','#f59e0b',50],['CS','Cyclonic storm','#f97316',62],['SCS','Severe cyclonic storm','#ef4444',89],['VSCS','Very severe cyclonic storm','#b91c1c',118]];
 const KNOWN=['very severe','severe','cyclonic','deep','depression'];
@@ -322,6 +351,7 @@ function load(d){
    LEDE=ct?`IMD bulletin No. ${d.system.bulletin}: ${ct}`:`IMD bulletin No. ${d.system.bulletin}: the storm centre ${where}. Its closest point to Malé is about ${r10(male.cpa.d)}\u00a0km.`;
    if(ledeOK)$('lede').textContent=LEDE}
   fresh();
+  try{bandCard()}catch(e){$('bandCard').hidden=true}
   table();warnings();try{matrix()}catch(e){$('mxCard').hidden=true;console.error(e)}legend();days();tide();notices();
   {const pk=TR.reduce((m,p)=>vmaxOf(p)>vmaxOf(m)?p:m,TR[0]);$('wsPeak').textContent=`IMD expects ${d.system.name?d.system.name[0]+d.system.name.slice(1).toLowerCase()+"'s":'the storm\'s'} strongest winds near the centre at ${pk.w} km/h, gusting ${pk.g}, around ${fmtS(pk.t)}.`}
   const iss=parseT(d.system.issued);
@@ -378,6 +408,33 @@ function dayKeys(){
 }
 // Chaikin corner cutting, two passes: removes the pixel stair-steps traced from IMD's picture without moving the outline more than about a pixel
 function smoothRing(pts){let a=pts;for(let k=0;k<2;k++){const o=[];for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];o.push([.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]])}a=o}return a}
+// IMD's wind areas listed by atoll, from the band picture read at each atoll's capital and its north and south ends
+function bandCard(){
+  const card=$('bandCard');if(!bandsOK()||!D.imd_bands.atolls){card.hidden=true;return}
+  const bs=D.imd_bands.bands,A=D.imd_bands.atolls,rank=v=>v==null?-1:v,join=x=>x.length>1?x.slice(0,-1).join(', ')+' and '+x[x.length-1]:x[0]||'';
+  const groups=[...bs].sort((p,q)=>q.id-p.id).map(b=>{
+    const at=ATOLLS.filter(a=>A[a.isle]&&A[a.isle].capital===b.id).map(a=>a.atoll);
+    const part=ATOLLS.filter(a=>A[a.isle]&&rank(A[a.isle].capital)<b.id&&rank(A[a.isle].max)>=b.id).map(a=>a.atoll);
+    return {b,at,part}});
+  const IS=D.imd_bands.islands,ord=Object.fromEntries(ATOLLS.map((a,i)=>[a.atoll,i]));
+  // strongest band anywhere in each atoll: capital and end points, plus every island when the island list is there
+  const amax={};for(const a of ATOLLS)amax[a.atoll]=A[a.isle]?A[a.isle].max:null;
+  if(IS)for(const k of ['inhabited','resorts'])for(const [,at,b] of IS[k]||[])if(at in amax&&rank(b)>rank(amax[at]))amax[at]=b;
+  for(const g of groups)g.part=ATOLLS.filter(a=>A[a.isle]&&rank(A[a.isle].capital)<g.b.id&&rank(amax[a.atoll])>=g.b.id).map(a=>a.atoll);
+  const out=ATOLLS.filter(a=>A[a.isle]&&amax[a.atoll]==null).map(a=>a.atoll);
+  const has=id=>IS&&['inhabited','resorts'].some(k=>(IS[k]||[]).some(r=>(r[2]??null)===id));
+  // islands of one band, grouped by atoll in north to south order
+  const byAtoll=(rows,id)=>{const g={};for(const [n,at,b] of rows||[])if((b??null)===id)(g[at]=g[at]||[]).push(n);return Object.keys(g).sort((x,y)=>(ord[x]??99)-(ord[y]??99)).map(at=>({at,n:g[at].sort()}))};
+  const isl=id=>{if(!IS)return'';const inh=byAtoll(IS.inhabited,id),rs=byAtoll(IS.resorts,id),ni=inh.reduce((t,g)=>t+g.n.length,0),nr=rs.reduce((t,g)=>t+g.n.length,0);
+    const lst=(gs,sep)=>gs.map(g=>`<div class="il"><b>${esc(g.at)}</b> ${g.n.map(esc).join(sep)}</div>`).join('');
+    return (ni?`<details class="isd"><summary>${ni} inhabited ${ni===1?'island':'islands'}</summary>${lst(inh,', ')}</details>`:'')+(nr?`<details class="isd"><summary>${nr} ${nr===1?'resort':'resorts'}</summary>${lst(rs,'; ')}</details>`:'')};
+  $('bandNote').textContent='From IMD\'s wind graphic for the whole forecast: the strongest area each place falls in at some point. Atolls by their capital; islands and resorts by their own position'+(IS?' (open Maldives islands dataset). IMD\'s picture is coarse, about 3 km per dot, so islands near an edge may fall either side':'')+'. Colours match the map; zoomed in, a filled dot is an inhabited island and a ring is a resort.';
+  $('bandList').innerHTML=groups.filter(g=>g.at.length||g.part.length||has(g.b.id)).map(({b,at,part})=>{const c=MC.band[Math.min(b.id,3)];
+    return `<div class="bg"><span class="sw" style="background:rgb(${c})"></span><div><div class="bk">${esc(bandName(b))}<small>km/h</small></div>
+${at.length?`<div class="at">${esc(join(at))}</div>`:''}${part.length?`<div class="pt">Part of ${esc(join(part))}</div>`:''}${isl(b.id)}</div></div>`}).join('')
+   +(out.length||has(null)?`<div class="bg"><span class="sw" style="background:var(--bg-subtle);outline:1px solid var(--border)"></span><div><div class="bk" style="font-size:16px">Outside IMD's 52+ km/h area</div>${out.length?`<div class="at">${esc(join(out))}</div>`:''}${isl(null)}</div></div>`:'');
+  card.hidden=false;
+}
 function bandsOK(){const b=D&&D.imd_bands;return !!(b&&Array.isArray(b.bands)&&b.bands.length&&b.bands.every(x=>x&&Array.isArray(x.kmh)&&Array.isArray(x.rings))&&D.system&&b.bulletin===D.system.bulletin)}
 const bandName=b=>b.kmh[1]==null?b.kmh[0]+'+':b.kmh[0]+' to '+b.kmh[1];
 function bandLine(a){
@@ -597,7 +654,7 @@ function scaleBar(){
   xT.strokeStyle=MC.day;xT.lineWidth=1.5;xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke();
   label(km+' km',x+len+6,y+3,'start',MC.day,500);LB.push([x-4,y-16,len+60,22]);
 }
-let HUDH=96;function free(b){const hud=[[0,0,W,HUDH],[0,Hh-24,W,24]];for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
+let HUDH=96;function free(b){const hud=[[0,0,W,HUDH],[0,Hh-24,W,24],[W-64,Hh-190,64,160]];for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
 function label(txt,x,y,al,col,weight){xT.font=`${weight} 12px Inter,system-ui,sans-serif`;xT.textAlign=al;xT.lineJoin='round';xT.lineWidth=3;xT.strokeStyle=MC.halo;xT.strokeText(txt,x,y);xT.fillStyle=col;xT.fillText(txt,x,y);xT.textAlign='start'}
 const hud={};
 function setText(id,v){if(hud[id]!==v){hud[id]=v;$(id).textContent=v}}
@@ -646,14 +703,56 @@ function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
   if($('hW').dataset.v!==wv){$('hW').dataset.v=wv;$('hW').innerHTML=wv?`${esc(wv)}<small>km/h</small>`:''}
   setText('hS',live?`${catOf(c.near)[1]}, gusts ${c.near.g} km/h${cur<=OBS?'':', forecast'}`:'Beyond the IMD forecast, model winds only');
   setText('hN',live?Math.round(near.d)+' km':'');setText('hNs',live?'to '+near.a.isle:'');
+  drawIslands();
 }
 
-let playing=false,last=0,lastCam='',visible=true,raf=0;
+let playing=false,last=0,lastCam='',visible=true,raf=0,UCAM=null,ISL=null;
+const CAPS=new Set(ATOLLS.map(a=>a.isle+'|'+a.atoll));
+// user zoom and pan: buttons, pinch, double tap, ctrl or trackpad pinch wheel; "Fit" hands the camera back to the storm view
+function setU(c){UCAM=c;stage.classList.toggle('uz',!!c);$('zFit').hidden=!c;lastCam='';redraw()}
+function zoomAt(f,px,py){const b=UCAM||cam,s0=Math.min(W/b.sw,Hh/b.sh),lon=b.cx+(px-W/2)/s0,lat=b.cy-(py-Hh/2)/s0;
+  const k=clamp(b.sw/f,.18,40)/b.sw,sw=b.sw*k,sh=b.sh*k,s1=Math.min(W/sw,Hh/sh);
+  setU({cx:lon-(px-W/2)/s1,cy:lat+(py-Hh/2)/s1,sw,sh});if(UCAM)cam={...UCAM}}
+$('zIn').onclick=()=>{if(!UCAM){const ml=X(73.35),mt=Y(clamp(cam.cy,.3,5.5));zoomAt(1.6,clamp(ml,0,W),clamp(mt,0,Hh));UCAM={...UCAM,cx:lerp(UCAM.cx,73.35,.7)};cam={...UCAM};lastCam=''}else zoomAt(1.6,W/2,Hh/2)};   // first step closes in on the atolls
+$('zOut').onclick=()=>zoomAt(1/1.6,W/2,Hh/2);$('zFit').onclick=()=>setU(null);
+{const pts=new Map();let pinch=null,tap=null,down=null;
+ const xy=e=>{const r=stage.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+ stage.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const [x,y]=xy(e);zoomAt(Math.exp(-e.deltaY*.01),x,y)},{passive:false});
+ stage.addEventListener('dblclick',e=>{if(e.target.closest('.zc'))return;const [x,y]=xy(e);zoomAt(2,x,y)});
+ stage.addEventListener('pointerup',e=>{if(e.pointerType!=='touch'||!down||e.target.closest('.zc'))return;const [x,y]=xy(e),d=down;down=null;
+   if(Date.now()-d.t>250||Math.hypot(x-d.x,y-d.y)>12){tap=null;return}             // a swipe or a long press is not a tap
+   if(tap&&Date.now()-tap.t<300&&Math.hypot(x-tap.x,y-tap.y)<25){tap=null;zoomAt(2,x,y)}else tap={x,y,t:Date.now()}});
+ stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pts.set(e.pointerId,xy(e));
+   if(e.pointerType==='touch'){const [x,y]=xy(e);down=pts.size===1?{x,y,t:Date.now()}:null}
+   if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1])};stage.classList.add('uz')}
+   if(UCAM||pts.size===2){stage.setPointerCapture(e.pointerId);stage.classList.add('drag')}});
+ stage.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const p0=pts.get(e.pointerId),p1=xy(e);pts.set(e.pointerId,p1);
+   if(pts.size===2&&pinch){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(d>10){zoomAt(d/pinch.d,(a[0]+b[0])/2,(a[1]+b[1])/2);pinch.d=d}}
+   else if(UCAM&&pts.size===1){const s0=Math.min(W/UCAM.sw,Hh/UCAM.sh);UCAM={...UCAM,cx:UCAM.cx-(p1[0]-p0[0])/s0,cy:UCAM.cy+(p1[1]-p0[1])/s0};cam={...UCAM};lastCam='';redraw()}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size){stage.classList.remove('drag');if(!UCAM)stage.classList.remove('uz')}};
+ stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up)}
+fetch('data/islands.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.inhabited)){ISL=j;lastCam='';redraw()}}).catch(()=>{});
+// islands appear once the map is zoomed in far enough to tell them apart; dot colour is the IMD area the island falls in
+function drawIslands(){
+  if(!ISL)return;const s=sc();if(s<140)return;
+  const bm={};if(bandsOK()&&D.imd_bands.islands)for(const k of ['inhabited','resorts'])for(const [n,at,b] of D.imd_bands.islands[k]||[])bm[k+n+at]=b;
+  const lab=s>=260,rlab=s>=700;
+  for(const [k,list] of [['resorts',ISL.resorts||[]],['inhabited',ISL.inhabited]])for(const [n,at,la,lo] of list){
+    const x=X(lo),y=Y(la);if(x<-20||x>W+20||y<HUDH||y>Hh+20)continue;
+    const b=bm[k+n+at],c=b==null?null:MC.band[Math.min(b,3)];
+    xT.beginPath();xT.arc(x,y,k==='inhabited'?3.2:2.6,0,7);
+    if(k==='inhabited'){xT.fillStyle=c?`rgb(${c})`:MC.place;xT.fill();xT.lineWidth=1;xT.strokeStyle=MC.halo;xT.stroke()}
+    else{xT.lineWidth=1.4;xT.strokeStyle=c?`rgb(${c})`:MC.place;xT.stroke()}
+    if((k==='inhabited'?lab:rlab)&&!CAPS.has(n+'|'+at)){   // atoll capitals already carry a label
+      xT.font='500 12px Inter,system-ui,sans-serif';const w=xT.measureText(n).width;
+      for(const [dx,al] of [[6,'start'],[-6,'end']]){const bx=al==='start'?x+dx-2:x+dx-w-2,box=[bx,y-9,w+4,14];
+        if(free(box)){LB.push(box);xT.save();xT.font='500 11px Inter,system-ui,sans-serif';label(n,x+dx,y+4,al,k==='inhabited'?MC.lab:MC.place,500);xT.restore();break}}}}
+}
 function frame(ts){
   raf=0;const dt=Math.min(64,ts-(last||ts));last=ts;
   if(playing){const zf=clamp((16-cam.sw)/10,0,1);cur+=dt*(TE-T0)/22000*lerp(1,.4,zf);if(cur>=TE){cur=TE;playing=false;$('play').textContent='Play';setTimeout(()=>{if(!playing&&cur>=TE){outro=true;redraw()}},1600)}slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria()}
   P=pos(cur);
-  const tc=targetCam(cur),e=1-Math.pow(outro?.993:.985,dt/16.7);
+  const tc=UCAM||targetCam(cur),e=UCAM?1-Math.pow(.8,dt/16.7):1-Math.pow(outro?.993:.985,dt/16.7);
   cam={cx:lerp(cam.cx,tc.cx,e),cy:lerp(cam.cy,tc.cy,e),sw:lerp(cam.sw,tc.sw,e),sh:lerp(cam.sh,tc.sh,e)};
   const key=cam.cx.toFixed(3)+cam.cy.toFixed(3)+sc().toFixed(2);
   if(key!==lastCam){drawBase();lastCam=key}
@@ -661,12 +760,12 @@ function frame(ts){
   stepWind(dt);drawTop();
   if(visible)raf=requestAnimationFrame(frame);
 }
-function redraw(){P=pos(cur);if(reduced){cam=targetCam(cur);drawBase();drawTop()}else if(!raf&&visible){last=0;raf=requestAnimationFrame(frame)}}
+function redraw(){P=pos(cur);if(reduced){cam=UCAM||targetCam(cur);drawBase();drawTop()}else if(!raf&&visible){last=0;raf=requestAnimationFrame(frame)}}
 
 $('play').addEventListener('click',()=>{
   if(reduced){cur=cur>=TE?T0:Math.min(TE,cur+6*H);slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();redraw();return}
   if(playing){playing=false;$('play').textContent='Play';return}
-  outro=false;if(cur>=TE-H)cur=T0;playing=true;$('play').textContent='Pause';redraw();
+  outro=false;if(UCAM)setU(null);if(cur>=TE-H)cur=T0;playing=true;$('play').textContent='Pause';redraw();
 });
 slider.addEventListener('input',()=>{outro=false;cur=T0+(TE-T0)*slider.value/1000;aria();redraw()});
 new ResizeObserver(()=>{size();lastCam='';redraw();days()}).observe(stage);
@@ -678,7 +777,7 @@ function wsSource(){const v=$('wsv'),wide=matchMedia('(min-width: 720px)').match
 $('theme').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){}themeBtn();wsSource();mapTheme()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeBtn();wsSource();mapTheme()});
 matchMedia('(min-width: 720px)').addEventListener('change',wsSource);
-const mapTheme=()=>{MC=isDark()?MAPC.dark:MAPC.light;lastCam='';xW.clearRect(0,0,W,Hh);if(TR){legend();redraw()}};
+const mapTheme=()=>{MC=isDark()?MAPC.dark:MAPC.light;lastCam='';xW.clearRect(0,0,W,Hh);if(TR){legend();try{bandCard()}catch(e){}redraw()}};
 themeBtn();mapTheme();
 {const v=$('wsv'),w=$('vw');wsSource();
   // video downloads only after a tap; once started it pauses off screen and resumes on return
