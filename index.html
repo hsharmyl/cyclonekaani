@@ -130,12 +130,19 @@ tr:last-child td{border-bottom:0}
 <style>
 .ws{display:grid;gap:16px}
 .ws .txt{order:-1}
+.vw{position:relative;justify-self:start;width:100%;max-width:980px}
+.vp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;min-height:48px;padding:0 20px 0 16px;border:0;border-radius:9999px;background:var(--ink);color:var(--on-ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgb(0 0 0 / .08);transition:opacity 200ms var(--ease)}
+.vp svg{width:20px;height:20px}
+.vw.on .vp{opacity:0;pointer-events:none}
 .ws video{width:100%;max-width:980px;aspect-ratio:1280/682;border-radius:8px;background:var(--bg-app);display:block;object-fit:contain}
 .ws p{margin:0 0 4px;max-width:70ch;color:var(--ink-2)}
-@media(max-width:719px){.ws .txt{order:0}.ws video{aspect-ratio:9/16;max-height:72vh;justify-self:center;width:auto;max-width:100%}}
+@media(max-width:719px){.ws .txt{order:0}.vw{justify-self:center;width:auto;max-width:100%}.ws video{aspect-ratio:9/16;max-height:72vh;justify-self:center;width:auto;max-width:100%}}
 </style>
 <section class="card ws">
-  <video id="wsv" muted loop playsinline preload="metadata" aria-label="Animation: what each wind speed does to an island, from light breeze to cyclone"></video>
+  <div class="vw" id="vw">
+    <video id="wsv" muted loop playsinline preload="none" aria-label="Animation: what each wind speed does to an island, from light breeze to cyclone"></video>
+    <button class="vp" id="vp" type="button" aria-label="Play the wind scale animation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg><span>Play, 24 s</span></button>
+  </div>
   <div class="txt">
     <h2>What these winds feel like</h2>
     <p id="wsPeak">IMD expects Kaani's strongest winds near the centre at 110 to 120 km/h, gusting 130.</p>
@@ -144,6 +151,7 @@ tr:last-child td{border-bottom:0}
 
 <section class="card">
   <h2>When the storm reaches each atoll</h2>
+  <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">IMD forecast track: distance from the storm's centre to each atoll capital.</p>
   <div class="key"><span><i class="k1"></i>Storm centre within 100 km</span><span><i class="k2"></i>Within 200 km</span><span><i class="k3"></i>Closest point</span></div>
   <div class="cpa" id="cpa"></div>
 </section>
@@ -185,6 +193,7 @@ tr:last-child td{border-bottom:0}
 
 <section class="card" id="mxCard" hidden>
   <h2>Model gusts by atoll, km/h</h2>
+  <p style="margin:0 0 12px;font-size:13px;color:var(--muted)">Open-Meteo weather model, not IMD: highest gust each day at the atoll capital. The model's storm path differs slightly from IMD's, so its worst-hit atoll can differ from the list above.</p>
   <div style="overflow-x:auto"><table class="wx" id="mx"></table></div>
 </section>
 
@@ -310,7 +319,8 @@ function table(){
 }
 function cursors(){const x=((cur-TA)/(TB-TA)*100),v=cur>TB||cur<TA?'0':'.3';for(const l of CURS){l.style.left=x.toFixed(2)+'%';l.style.opacity=v}}
 function warnings(){
-  const mt=D.maldives_text;
+  const cut=x=>String(x||'').replace(/\s*\((?:i{1,3}|iv|vi{0,3}|ix|x)\)(?:\s.*)?$/,'').replace(/[\s•]+$/,'');
+  const mt=D.maldives_text&&{wind:cut(D.maldives_text.wind),sea:cut(D.maldives_text.sea),fishermen:cut(D.maldives_text.fishermen)};
   if(mt&&(mt.wind||mt.sea)){$('warnHead').hidden=true;$('warn').innerHTML=[['Wind',mt.wind],['Sea',mt.sea],['Fishing',mt.fishermen]].filter(r=>r[1]).map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td colspan="2">${esc(r[1])}</td></tr>`).join('')}
   else{$('warnHead').hidden=false;$('warn').innerHTML=(D.warnings||[]).map(w=>{const d=mv(Date.parse(w[0]+'T12:00+05:00'));
     return `<tr><td style="white-space:nowrap">${WD[d.getUTCDay()]} ${d.getUTCDate()}</td><td>${w[1]?esc(w[1]):'<span class="sub">Not given</span>'}</td><td>${esc(w[2])}</td></tr>`}).join('')}
@@ -498,7 +508,13 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{themeB
 matchMedia('(min-width: 720px)').addEventListener('change',wsSource);
 const mapTheme=()=>{MC=isDark()?MAPC.dark:MAPC.light;lastCam='';xW.clearRect(0,0,W,Hh);if(TR){legend();redraw()}};
 themeBtn();mapTheme();
-{const v=$('wsv');wsSource();if(reduced){v.controls=true}else{new IntersectionObserver(es=>{if(es[0].isIntersecting)v.play().catch(()=>{v.controls=true});else v.pause()},{threshold:.4}).observe(v)}}
+{const v=$('wsv'),w=$('vw');wsSource();
+  // video downloads only after a tap; once started it pauses off screen and resumes on return
+  let started=false;
+  const start=()=>{started=true;w.classList.add('on');v.play().catch(()=>{v.controls=true})};
+  $('vp').addEventListener('click',start);
+  v.addEventListener('click',()=>{if(!started)start();else if(v.paused)v.play().catch(()=>{});else v.pause()});
+  new IntersectionObserver(es=>{if(!started||reduced)return;if(es[0].isIntersecting)v.play().catch(()=>{});else v.pause()},{threshold:.4}).observe(v)}
 
 load(SEED);
 size();P=pos(cur);cam=targetCam(cur);redraw();
