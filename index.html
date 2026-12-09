@@ -76,10 +76,12 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
 <style>
 .stage{position:relative;width:100%;height:clamp(380px,68vh,760px);border-radius:12px;overflow:hidden;background:var(--map-bg)}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
-.stage::after{content:"";position:absolute;inset:0 0 auto 0;height:88px;background:linear-gradient(rgb(var(--map-scrim) / .88),rgb(var(--map-scrim) / 0));pointer-events:none;z-index:1}
+.stage::after{content:"";position:absolute;inset:0 0 auto 0;height:120px;background:linear-gradient(rgb(var(--map-scrim) / .88),rgb(var(--map-scrim) / 0));pointer-events:none;z-index:1}
 .hud{z-index:2;position:absolute;left:16px;top:16px;right:16px;display:flex;justify-content:space-between;gap:16px;pointer-events:none;color:var(--map-ink)}
 .hud .t{font-size:20px;font-weight:600;line-height:1.25}
 .hud .s{font-size:13px;color:var(--map-muted)}
+.hud .w{font:600 26px/1.1 var(--display,Inter);margin-top:2px}.hud .w small{font:500 14px Inter,system-ui,sans-serif;color:var(--map-muted);margin-left:4px}
+@media(max-width:600px){.hud .w{font-size:22px}}
 .hud>div:first-child{min-width:0;flex:1}.hud .r{text-align:right;flex:none;max-width:45%}.hud .r .s{overflow:hidden;text-overflow:ellipsis}
 .hud .big{font-size:20px;font-weight:600;line-height:1.25;white-space:nowrap}.hud .r .s{white-space:nowrap}
 @media(max-width:600px){.stage{height:min(72vh,560px)}.hud{left:12px;top:12px;right:12px}.hud .t,.hud .big{font-size:16px}}
@@ -94,7 +96,7 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
 <section class="stage" id="stage" aria-label="Animated map of the storm track and wind around it">
   <canvas id="cBase"></canvas><canvas id="cWind"></canvas><canvas id="cTop"></canvas>
   <div class="hud">
-    <div><div class="t" id="hT">&nbsp;</div><div class="s" id="hS">&nbsp;</div></div>
+    <div><div class="t" id="hT">&nbsp;</div><div class="w" id="hW"></div><div class="s" id="hS">&nbsp;</div></div>
     <div class="r"><div class="big" id="hN">&nbsp;</div><div class="s" id="hNs">&nbsp;</div></div>
   </div>
 </section>
@@ -270,8 +272,9 @@ const MAPC={dark:{wind:'250,250,250',grid:'rgba(255,255,255,.05)',land:'#3f3f46'
  light:{wind:'39,39,42',grid:'rgba(0,0,0,.06)',land:'#d4d4d8',reef:'63,63,70',reefA:[.45,.7],place:'#71717a',halo:'rgba(244,244,245,.95)',lab:'#3f3f46',labHot:'#18181b',day:'#52525b',glow:'24,24,27',eye:'#18181b',eyeIn:'#f4f4f5',ring:'rgba(24,24,27,.28)'}};
 Object.assign(MAPC.light,{land:'#D6D0C4',place:'#67635B',halo:'rgba(226,230,234,.95)',lab:'#3B3934',labHot:'#1F1E1C',day:'#55524C',grid:'rgba(31,30,28,.07)',eyeIn:'#E2E6EA'});
 Object.assign(MAPC.dark,{land:'#3A3834',place:'#A39E94',halo:'rgba(31,30,28,.9)',lab:'#D8D4CD',labHot:'#F3F1EC',day:'#A39E94',eyeIn:'#1F1E1C'});
-// IMD's own legend colours for the area of maximum sustained wind (sampled from the bulletin graphic)
-MAPC.light.band=MAPC.dark.band=['165,174,191','39,93,191','6,142,80','247,245,0'];
+// IMD's legend colours for the area of maximum sustained wind (sampled from the bulletin graphic), except that the
+// strongest bands are red instead of IMD's green and yellow, so the worst area does not read as safe
+MAPC.light.band=MAPC.dark.band=['165,174,191','39,93,191','220,38,38','127,29,29'];
 let MC=MAPC.dark;
 const LIGHT_CAT={D:'#71717a',DD:'#d97706',CS:'#ea580c',SCS:'#dc2626'};
 const cc=c=>(MC===MAPC.light&&LIGHT_CAT[c[0]])||c[2];
@@ -315,7 +318,8 @@ function load(d){
    const atEnd=top.cpa.t>=TF-H;
    const hasCross=!!(D.system&&D.system.crossing);   // the time of day is left to IMD's own crossing line, which can differ from its table
    const where=atEnd?`is still approaching ${top.isle} (${top.atoll}) at the end of IMD's forecast`:top.cpa.d<25?`passes over or very near ${top.isle} (${top.atoll}) on ${day}${hasCross?'':', '+part}`:`passes about ${r10(top.cpa.d)}\u00a0km from ${top.isle} (${top.atoll}) on ${day}${hasCross?'':', '+part}`;
-   LEDE=`IMD bulletin No. ${d.system.bulletin}: the storm centre ${where}. Its closest point to Malé is about ${r10(male.cpa.d)}\u00a0km.`;
+   const ct=crossText();
+   LEDE=ct?`IMD bulletin No. ${d.system.bulletin}: ${ct}`:`IMD bulletin No. ${d.system.bulletin}: the storm centre ${where}. Its closest point to Malé is about ${r10(male.cpa.d)}\u00a0km.`;
    if(ledeOK)$('lede').textContent=LEDE}
   fresh();
   table();warnings();try{matrix()}catch(e){$('mxCard').hidden=true;console.error(e)}legend();days();tide();notices();
@@ -333,19 +337,20 @@ function fresh(){
   crossing();
 }
 // IMD's headline crossing statement; IMD writes India time, so noon and midnight are shown in Maldives time
-function crossing(){
-  const el=$('cross'),c=D&&D.system&&D.system.crossing;
-  if(!c||!c.date||!c.when||!Array.isArray(c.lat)||c.lat.length!==2||!ledeOK){el.hidden=true;return}
-  const day=Date.parse(c.date+'T23:59+05:00');if(!isFinite(day)||day<Date.now()){el.hidden=true;return}
+// IMD's headline crossing statement as the page's lead sentence; IMD writes India time, so noon and midnight are shown in Maldives time.
+// The atoll list is the atolls whose capital lies in IMD's latitude band (IMD's text names only the latitudes).
+function crossText(){
+  const c=D&&D.system&&D.system.crossing;
+  if(!c||!c.date||!c.when||!Array.isArray(c.lat)||c.lat.length!==2)return null;
+  const day=Date.parse(c.date+'T23:59+05:00');if(!isFinite(day)||day<Date.now())return null;
   let w=c.when,conv=false;
   w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});
   const x=mv(Date.parse(c.date+'T12:00+05:00')),ns=v=>v.toFixed(1)+'°N';
-  // which atolls lie in IMD's latitude band (by capital), south to north; IMD's text names only the latitudes
   const lo=Math.min(...c.lat),hi=Math.max(...c.lat),inb=ATOLLS.filter(a=>a.lat>=lo&&a.lat<=hi).sort((p,q)=>p.lat-q.lat).map(a=>a.atoll);
-  const list=inb.length>1?inb.slice(0,-1).join(', ')+' and '+inb[inb.length-1]:inb[0]||'';
-  el.textContent=`IMD: crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])} on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}.${list?` Atolls with their capital in that band: ${list}.`:''}`;
-  el.hidden=false;
+  const nm=D.system.name?'Cyclone '+D.system.name.charAt(0)+D.system.name.slice(1).toLowerCase():'The storm';
+  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''} on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}.`;
 }
+function crossing(){$('cross').hidden=true}
 setInterval(()=>{fresh();notices()},60e3);
 function days(){const el=$('days'),nd=(TE-T0)/(24*H),room=(el.clientWidth||600)/nd,short=room<64,step=room<30?2:1;const out=[];let i=0;for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t+=24*H,i++){if(i%step)continue;const pc=(t-T0)/(TE-T0)*100;out.push(`<span style="left:${pc.toFixed(2)}%">${short?'':WD[mv(t).getUTCDay()]+' '}${mv(t).getUTCDate()}</span>`)}el.innerHTML=out.join('')}
 function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${cc(c)}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')+(bandsOK()?`<div class="lgb"><span>IMD wind areas, whole forecast:</span>${D.imd_bands.bands.map(b=>{const c=MC.band[Math.min(b.id,3)],bs=D.imd_bands.bands;return `<i style="background:rgba(${c},.22);border:1.5px solid rgb(${c})"></i><span>${bandName(b)}${b===bs[bs.length-1]?' km/h':''}</span>`}).join('')}</div>`:'')+'<div style="white-space:normal">Wind streaks are illustrative.</div>';}
@@ -592,11 +597,12 @@ function scaleBar(){
   xT.strokeStyle=MC.day;xT.lineWidth=1.5;xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke();
   label(km+' km',x+len+6,y+3,'start',MC.day,500);LB.push([x-4,y-16,len+60,22]);
 }
-function free(b){const hud=W<600?[[0,0,W,64],[0,Hh-24,W,24]]:[[0,0,W,60],[0,Hh-24,W,24]];for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
+let HUDH=96;function free(b){const hud=[[0,0,W,HUDH],[0,Hh-24,W,24]];for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
 function label(txt,x,y,al,col,weight){xT.font=`${weight} 12px Inter,system-ui,sans-serif`;xT.textAlign=al;xT.lineJoin='round';xT.lineWidth=3;xT.strokeStyle=MC.halo;xT.strokeText(txt,x,y);xT.fillStyle=col;xT.fillText(txt,x,y);xT.textAlign='start'}
 const hud={};
 function setText(id,v){if(hud[id]!==v){hud[id]=v;$(id).textContent=v}}
-function drawTop(){
+const HUDEL=document.querySelector('.hud');
+function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
   xT.clearRect(0,0,W,Hh);LB=[];
   const c=P,live=cur<=TF;
   // storm exclusion first so labels avoid it
@@ -636,7 +642,9 @@ function drawTop(){
   }
   cursors();
   setText('hT',fmt(Math.round(cur/H)*H));
-  setText('hS',live?`${catOf(c.near)[1]}, ${c.near.w} km/h, gusts ${c.near.g}${cur<=OBS?'':' forecast'}`:'Beyond the IMD forecast, model winds only');
+  const wv=live?String(c.near.w).replace(/\s*-\s*/,' to '):'';
+  if($('hW').dataset.v!==wv){$('hW').dataset.v=wv;$('hW').innerHTML=wv?`${esc(wv)}<small>km/h</small>`:''}
+  setText('hS',live?`${catOf(c.near)[1]}, gusts ${c.near.g} km/h${cur<=OBS?'':', forecast'}`:'Beyond the IMD forecast, model winds only');
   setText('hN',live?Math.round(near.d)+' km':'');setText('hNs',live?'to '+near.a.isle:'');
 }
 
