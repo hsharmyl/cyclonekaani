@@ -1,2 +1,5 @@
 requests==2.32.3
 pdfplumber==0.11.4
+pypdfium2==5.14.0
+numpy==2.5.3
+Pillow==13.0.0
