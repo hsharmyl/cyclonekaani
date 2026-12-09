@@ -53,6 +53,15 @@
    "g": 90,
    "cat": "Cyclonic storm",
    "obs": true
+  },
+  {
+   "t": "2026-12-09T02:30:00+05:30",
+   "lat": 3.2,
+   "lon": 79.4,
+   "w": "70-80",
+   "g": 90,
+   "cat": "Cyclonic storm",
+   "obs": true
   }
  ]
 }
