@@ -223,8 +223,12 @@ def parse_bulletin(text: str) -> dict:
                 nxt = cand.isoformat()
     # IMD's headline crossing statement, e.g. "across Maldives between latitude 2.0°N and 3.5°N during morning to noon of 11th December"
     crossing = None
-    cm = re.search(r"across\s+Maldives\s+between\s+latitude\s+([\d.]+)\s*°?\s*N\s+and\s+([\d.]+)\s*°?\s*N\s+during\s+(.{3,60}?)\s+of\s+(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)",
-                   re.sub(r"\s+", " ", text), re.I)
+    flat = re.sub(r"\s+", " ", text)
+    cm = re.search(r"\b(?:a?cross(?:ing)?)\s+(?:the\s+)?Maldives\s+between\s+(?:latitudes?\s+)?([\d.]+)\s*°?\s*N\s*(?:and|&|to|-)\s*([\d.]+)\s*°?\s*N\s*,?\s+(?:during|in|on|by)\s+(?:the\s+)?(.{3,60}?)\s+(?:of|on)\s+(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)",
+                   flat, re.I)
+    if not cm:
+        i = flat.lower().find("maldives between")
+        print("crossing not parsed:", flat[max(0, i - 200):i + 300] if i >= 0 else "no 'Maldives between' in text")
     if cm and MON.get(cm.group(5)[:3].lower()) and issued:
         base = datetime.fromisoformat(issued)
         mon = MON[cm.group(5)[:3].lower()]
