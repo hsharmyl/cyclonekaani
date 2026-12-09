@@ -2,7 +2,7 @@ name: Update cyclone data
 
 on:
   schedule:
-    - cron: "7 * * * *"   # every hour at :07 UTC
+    - cron: "7,22,37,52 * * * *"   # every 15 min, off the busy top of the hour; best effort on GitHub
   workflow_dispatch:
 
 permissions:
