@@ -190,6 +190,12 @@ tr:last-child td{border-bottom:0}
 .more{margin-top:8px;min-height:40px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface);color:var(--ink);font:500 13px Inter,system-ui,sans-serif;cursor:pointer;transition:background 150ms var(--ease)}.more:hover{background:var(--bg-subtle)}
 .cpa .r.row{cursor:pointer;transition:background 150ms var(--ease)}.cpa .r.row:hover{background:var(--bg-subtle)}
 .seg.dtabs{display:flex;flex-wrap:wrap;width:fit-content;max-width:100%;margin:0 0 12px}.seg.dtabs button{min-height:40px;padding:0 12px}
+.seg.dtabs button.t-amb{background:rgb(234 88 12 / .14);color:#c2410c}.seg.dtabs button.t-amb[aria-pressed=true]{background:#ea580c;color:#fff}
+.seg.dtabs button.t-red{background:rgb(220 38 38 / .14);color:#b91c1c}.seg.dtabs button.t-red[aria-pressed=true]{background:#dc2626;color:#fff}
+:root[data-theme=dark] .seg.dtabs button.t-amb{color:#fdba74}:root[data-theme=dark] .seg.dtabs button.t-red{color:#fca5a5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg.dtabs button.t-amb{color:#fdba74}:root:not([data-theme=light]) .seg.dtabs button.t-red{color:#fca5a5}}
+:root[data-theme=dark] .seg.dtabs button.t-amb[aria-pressed=true],:root[data-theme=dark] .seg.dtabs button.t-red[aria-pressed=true]{color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .seg.dtabs button.t-amb[aria-pressed=true],:root:not([data-theme=light]) .seg.dtabs button.t-red[aria-pressed=true]{color:#fff}}
 .dwind{margin:0 0 8px;font-size:13px;color:var(--ink)}.cdesc{margin:0 0 12px;font-size:13px;color:var(--muted)}
 .lgb{white-space:normal!important;flex-wrap:wrap;gap:4px 8px!important}.lgb i{width:16px!important;height:10px!important;border-radius:2px;flex:none}.lgb span{margin-right:6px}
 @media(max-width:600px){.cpa .r{grid-template-columns:minmax(0,1fr) auto}.cpa .r .nm{grid-column:1;grid-row:1}.cpa .r .st{grid-column:2;grid-row:1}.cpa .r .tl2{grid-column:1/-1;grid-row:2}.cpa .say,.cpa .bnd{grid-column:1/-1}.cpa .ax{grid-template-columns:minmax(0,1fr)}.cpa .ax>div{grid-column:1/-1}.cpa .ax .lbl{display:none}}
@@ -381,7 +387,7 @@ function crossText(){
   return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''} on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}.`;
 }
 function crossing(){$('cross').hidden=true}
-setInterval(()=>{fresh();notices()},60e3);
+setInterval(()=>{fresh();notices();if(D&&TR&&!CPAPICK&&CPADAY!==dayKey(Date.now()))try{table()}catch(e){}},60e3);
 function days(){const el=$('days'),nd=(TE-T0)/(24*H),room=(el.clientWidth||600)/nd,short=room<64,step=room<30?2:1;const out=[];let i=0;for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t+=24*H,i++){if(i%step)continue;const pc=(t-T0)/(TE-T0)*100;out.push(`<span style="left:${pc.toFixed(2)}%">${short?'':WD[mv(t).getUTCDay()]+' '}${mv(t).getUTCDate()}</span>`)}el.innerHTML=out.join('')}
 function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${cc(c)}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')+(bandsOK()?`<div class="lgb"><span>IMD wind areas, whole forecast:</span>${D.imd_bands.bands.map(b=>{const c=MC.band[Math.min(b.id,3)],bs=D.imd_bands.bands;return `<i style="background:rgba(${c},.22);border:1.5px solid rgb(${c})"></i><span>${bandName(b)}${b===bs[bs.length-1]?' km/h':''}</span>`}).join('')}</div>`:'')+'<div style="white-space:normal">Wind streaks are illustrative.</div>';}
 function aria(){slider.setAttribute('aria-valuetext',fmt(cur))}
@@ -452,6 +458,12 @@ function table(){
   if(tabs.dataset.k!==keys.join()){tabs.dataset.k=keys.join();
     tabs.innerHTML=keys.map(k=>{const x=mv(Date.parse(k+'T12:00+05:00'));return `<button type="button" data-k="${k}">${WD[x.getUTCDay()]} ${x.getUTCDate()}</button>`}).join('');
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{CPADAY=b.dataset.k;CPAPICK=true;cpaRender();if(CPAWORST!=null)jump(CPAWORST)})}
+  // day colour from IMD's data: red when the centre passes within 50 km of an atoll capital that day; orange when within 200 km,
+  // or when IMD's wind for Maldivian waters is gale force (62 km/h or more) through the whole range given for that day
+  tabs.querySelectorAll('button').forEach(b=>{const k=b.dataset.k,s0=dayStart(k),dmin=Math.min(...ATOLLS.map(a=>dayStat(a,s0).d)),
+    wd=(D.maldives_wind_days||[]).find(x=>x.date===k),gale=wd&&Array.isArray(wd.kmh)&&wd.kmh[0]>=62,lv=dmin<=50?'red':dmin<=200||gale?'amb':'';
+    b.classList.toggle('t-red',lv==='red');b.classList.toggle('t-amb',lv==='amb');
+    b.setAttribute('aria-label',`${b.textContent}${lv==='red'?', storm centre over the atolls':lv==='amb'?', storm close or gale force winds':''}`)});
   cpaRender();
 }
 function span(a,b,e){const x=hd(a,e),y=hd(b,e);return x===y?`around ${x}`:`from about ${x} to ${y}`}
