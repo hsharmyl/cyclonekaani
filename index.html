@@ -315,10 +315,10 @@ const LIGHT_CAT={D:'#71717a',DD:'#d97706',CS:'#ea580c',SCS:'#dc2626'};
 const cc=c=>(MC===MAPC.light&&LIGHT_CAT[c[0]])||c[2];
 const GEO=JSON.parse(document.getElementById('geo').textContent);
 // one filled outline per atoll: each reef line takes the atoll of the nearest island (islands.json); reef lines and islands
-// of the same atoll within about 5 km of each other are grouped and wrapped in their convex hull (fills gaps in the reef data)
+// of the same atoll within about 13 km of each other are grouped and wrapped in their convex hull (fills gaps in the reef data)
 let HULLS=[],AHULL={};
 function buildHulls(isl){const pts=isl?[...(isl.inhabited||[]),...(isl.resorts||[])]:[],tag=r=>{let best=null,bd=.04;for(const [,at,la,lo] of pts)for(const q of r){const d=(q[0]-lo)**2+(q[1]-la)**2;if(d<bd){bd=d;best=at}}return best||'?'};
-  const R=GEO.reef.map(r=>({r,at:tag(r)})).concat(pts.map(([,at,la,lo])=>({r:[[lo,la]],at}))).map(o=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of o.r){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}o.bb=[a,b,c,d];return o}),g=.045,par=R.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  const R=GEO.reef.map(r=>({r,at:tag(r)})).concat(pts.map(([,at,la,lo])=>({r:[[lo,la]],at}))).map(o=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of o.r){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}o.bb=[a,b,c,d];return o}),g=.12,par=R.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const p=R[i].bb,q=R[j].bb;if(R[i].at===R[j].at&&p[0]-g<=q[2]&&q[0]-g<=p[2]&&p[1]-g<=q[3]&&q[1]-g<=p[3])par[f(i)]=f(j)}
   const grp={};R.forEach((o,i)=>(grp[f(i)]=grp[f(i)]||[]).push(...o.r));
   const hullOf=pts=>{pts=pts.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
@@ -682,8 +682,8 @@ function drawBase(){
   xB.fillStyle=MC.land;for(const r of GEO.land){ring(r);xB.closePath();xB.fill()}
   /* atolls: solid shapes in one strong colour (reef rim filled, islands on top), so the Maldives reads first after the storm */
   xB.fillStyle=`rgba(${MC.atoll},.32)`;xB.strokeStyle=`rgb(${MC.atoll})`;xB.lineWidth=cam.sw<8?1.2:1;xB.lineJoin='round';
-  for(const h of HULLS){ring(h);xB.closePath();xB.fill()}
-  for(const r of GEO.reef){ring(r);xB.stroke()}
+  for(const h of HULLS){ring(h);xB.closePath();xB.fill();xB.stroke()}
+  xB.save();xB.globalAlpha=.45;xB.lineWidth=.8;for(const r of GEO.reef){ring(r);xB.stroke()}xB.restore()
   xB.fillStyle=`rgb(${MC.atoll})`;for(const r of GEO.isl){ring(r);xB.closePath();xB.fill()}
   if(MAPB())for(const b of MAPB().bands){const c=MC.band[Math.min(b.id,3)];xB.fillStyle=`rgba(${c},.12)`;xB.strokeStyle=b.id===0&&MC===MAPC.light?'rgb(120,128,145)':`rgba(${c},.9)`;xB.lineWidth=1.25;xB.lineJoin='round';
     for(const r of b.rings||[]){const sm=smoothRing(r.map(p=>[X(p[1]),Y(p[0])]));xB.beginPath();sm.forEach((p,i)=>i?xB.lineTo(p[0],p[1]):xB.moveTo(p[0],p[1]));xB.closePath();xB.fill();xB.stroke()}}
@@ -855,19 +855,24 @@ function islandItems(){
     const x=X(lo),y=Y(la);if(x<-20||x>W+20||y<40||y>Hh+20||inHud(x,y))continue;
     items.push({k,n,at,la,x,y,key,inner,b,r:k==='inhabited'?(key?3:inner?2.7:2.5):2.1,pr:key&&inb(la)?0:key&&b===top&&top>0?1:inner?2:key?3:k==='inhabited'?4:5})}
   return items}
+/* island names stay steady while zooming: a name already on screen keeps its place ahead of new ones of the same rank,
+   stays until the map is zoomed out a little past where it appeared, and new names fade in */
+const SEEN=new Map();
 function drawIslands(items){
-  if(!items.length)return;const s=sc(),lab=s>=190,rlab=s>=420;
+  if(!items.length)return;const s=sc(),now=performance.now(),was=n=>{const e=SEEN.get(n);return !!e&&now-e.last<400},lab=s>=190,rlab=s>=420,labH=s>=150,rlabH=s>=340;
   for(const o of items){const b=o.b,c=b==null?null:MC.band[Math.min(b,3)];
     xT.beginPath();xT.arc(o.x,o.y,o.r,0,7);
     if(o.k==='inhabited'){xT.fillStyle=c?`rgb(${c})`:MC.lab;xT.fill();xT.lineWidth=1;xT.strokeStyle=MC.halo;xT.stroke()}
     else{xT.lineWidth=1.2;xT.strokeStyle=c?`rgb(${c})`:MC.place;xT.stroke()}}
-  const order=items.slice().sort((p,q)=>p.pr-q.pr);
+  const order=items.slice().sort((p,q)=>p.pr-q.pr||was(q.k+q.n+q.at)-was(p.k+p.n+p.at));
   for(const o of order){if(o.n==='Malé'&&o.at==='Kaafu')continue;   /* Malé already carries a label */
-    if(!(o.key||o.inner||(o.k==='inhabited'?lab:rlab)))continue;
+    const id=o.k+o.n+o.at,w=was(id);if(!(o.key||o.inner||(o.k==='inhabited'?(lab||w&&labH):(rlab||w&&rlabH))))continue;
     /* names read outward from the atoll, so they sit on open water and not across the lagoon */
     const ah=AHULL[o.at],out=ah&&X(ah.cx)>o.x+1?-1:1,g=o.r+4,R=[o.x+g,o.y,'start'],Lf=[o.x-g,o.y,'end'];
     const fs=o.key?TY.key:o.k==='inhabited'?TY.isle:TY.resort,strong=o.key||o.inner;
-    put(o.n,[out>0?R:Lf,out>0?Lf:R,[o.x,o.y-o.r-fs*.5-3,'center'],[o.x,o.y+o.r+fs*.5+3,'center']],{fs,wt:strong?500:400,col:o.k==='inhabited'?(strong?MC.labHot:MC.lab):MC.place,skip:o.box,strict:!o.key&&s<190})}
+    const e=SEEN.get(id),first=w&&e?e.first:now;
+    if(put(o.n,[out>0?R:Lf,out>0?Lf:R,[o.x,o.y-o.r-fs*.5-3,'center'],[o.x,o.y+o.r+fs*.5+3,'center']],{fs,wt:strong?500:400,col:o.k==='inhabited'?(strong?MC.labHot:MC.lab):MC.place,skip:o.box,strict:!o.key&&!w&&s<190,alpha:Math.min(1,(now-first)/220)}))SEEN.set(id,{first,last:now})}
+  if(SEEN.size>4000)for(const [k,v] of SEEN)if(now-v.last>2000)SEEN.delete(k)
 }
 function frame(ts){
   raf=0;const dt=Math.min(64,ts-(last||ts));last=ts;
