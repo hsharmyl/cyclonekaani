@@ -856,6 +856,34 @@ def write_bands_check(im, dbg, path=BANDS_CHECK, title=""):
     out.convert("RGB").save(path, "JPEG", quality=70, optimize=True)
 
 
+IMD_MAP = OUT.parent / "imd_map.jpg"
+
+
+def imd_map(pdf_bytes: bytes, system: dict) -> dict | None:
+    """IMD's own forecast track and wind map page, saved as a picture exactly as published (white margins trimmed)."""
+    import pypdfium2 as pdfium
+    from PIL import ImageChops, Image
+    doc = pdfium.PdfDocument(pdf_bytes)
+    for i in range(len(doc)):
+        page = doc[i]
+        txt = page.get_textpage().get_text_range()
+        if BANDS_TITLE.lower() not in re.sub(r"\s+", " ", txt).lower():
+            continue
+        w, _ = page.get_size()
+        im = page.render(scale=1600 / w).to_pil().convert("RGB")
+        box = ImageChops.difference(im, Image.new("RGB", im.size, "white")).convert("L").point(lambda v: 255 if v > 24 else 0).getbbox()
+        if box:
+            pad = 12
+            im = im.crop((max(0, box[0] - pad), max(0, box[1] - pad), min(im.width, box[2] + pad), min(im.height, box[3] + pad)))
+        im.thumbnail((1400, 2200))
+        IMD_MAP.parent.mkdir(exist_ok=True)
+        im.save(IMD_MAP, "JPEG", quality=82, optimize=True, progressive=True)
+        based = _based_on(txt)
+        return {"bulletin": system.get("bulletin"), "page": i + 1, "w": im.width, "h": im.height,
+                "based_on": based.strftime("%Y-%m-%dT%H:%MZ") if based else None}
+    return None
+
+
 def imd_bands(pdf_bytes: bytes, text: str, system: dict, track_table: list[dict], errors: dict | None = None,
               check: Path | None = BANDS_CHECK) -> dict | None:
     """data.imd_bands per the data contract, or None (with errors["imd_bands"]) if any gate fails."""
@@ -1225,6 +1253,14 @@ def main() -> int:
             bands = imd_bands(pdf, text, b["system"], table, errors)
             if bands:
                 b["imd_bands"] = bands
+        if (data.get("imd_map") or {}).get("bulletin") != no or not IMD_MAP.exists():
+            data.pop("imd_map", None)
+            try:
+                m = imd_map(pdf, b["system"])
+                if m:
+                    b["imd_map"] = m
+            except Exception as e:
+                print("imd_map failed:", repr(e))
         data.update(b)
     except Exception as e:  # keep last good bulletin
         errors["imd"] = repr(e)
@@ -1238,6 +1274,8 @@ def main() -> int:
         data["manual"] = man
     else:
         data.pop("manual", None)
+    if (data.get("imd_map") or {}).get("bulletin") != (data.get("system") or {}).get("bulletin"):
+        data.pop("imd_map", None)                  # never show IMD's picture from another bulletin
     if (data.get("imd_bands") or {}).get("bulletin") != (data.get("system") or {}).get("bulletin"):
         data.pop("imd_bands", None)                # never show a band picture from another bulletin
 

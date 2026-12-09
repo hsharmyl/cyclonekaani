@@ -131,6 +131,12 @@ input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--ink)}
   <div class="legend" id="legend"></div>
 </section>
 
+<section class="card" id="imdMap" hidden>
+  <h2>IMD's wind map</h2>
+  <p class="cdesc" id="imdMapNote"></p>
+  <a id="imdMapLink" target="_blank" rel="noopener"><img id="imdMapImg" alt="IMD forecast track and wind areas map from the national bulletin"></a>
+</section>
+<style>#imdMap img{display:block;width:100%;max-width:760px;height:auto;margin:var(--s4) auto 0;border:1px solid var(--border);border-radius:8px;background:#fff}</style>
 <details class="card off" id="bandCard" hidden>
   <summary><div><h2>Islands in IMD's wind areas</h2><small>Which atolls, islands and resorts fall in each area</small></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   <p class="cdesc" id="bandNote" style="margin-top:12px"></p>
@@ -358,6 +364,7 @@ function load(d){
    if(ledeOK)$('lede').textContent=LEDE}
   fresh();
   try{bandCard()}catch(e){$('bandCard').hidden=true}
+  try{imdMapCard()}catch(e){$('imdMap').hidden=true}
   table();warnings();try{matrix()}catch(e){$('mxCard').hidden=true;console.error(e)}legend();days();tide();notices();
   {const pk=TR.reduce((m,p)=>vmaxOf(p)>vmaxOf(m)?p:m,TR[0]);$('wsPeak').textContent=`IMD expects ${d.system.name?d.system.name[0]+d.system.name.slice(1).toLowerCase()+"'s":'the storm\'s'} strongest winds near the centre at ${pk.w} km/h, gusting ${pk.g}, around ${fmtS(pk.t)}.`}
   const iss=parseT(d.system.issued);
@@ -417,6 +424,15 @@ function dayKeys(){
 // Chaikin corner cutting, two passes: removes the pixel stair-steps traced from IMD's picture without moving the outline more than about a pixel
 function smoothRing(pts){let a=pts;for(let k=0;k<2;k++){const o=[];for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];o.push([.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]])}a=o}return a}
 // IMD's wind areas listed by atoll, from the band picture read at each atoll's capital and its north and south ends
+function imdMapCard(){
+  const c=$('imdMap'),m=D.imd_map;if(!m||m.bulletin!==D.system.bulletin){c.hidden=true;return}
+  const src='data/imd_map.jpg?b='+encodeURIComponent(m.bulletin),img=$('imdMapImg');
+  if(m.w&&m.h){img.width=m.w;img.height=m.h}
+  if(img.getAttribute('src')!==src)img.src=src;$('imdMapLink').href=src;
+  const b=m.based_on?parseT(m.based_on):NaN;
+  $('imdMapNote').textContent=`As published in IMD bulletin No. ${m.bulletin}`+(isFinite(b)?`, based on the storm's position at ${fmtS(b)} Maldives time.`:'.')+(bandsOK()?'':' The wind areas are not drawn on the map above for this bulletin because this picture is based on an earlier position than IMD\'s forecast table.');
+  c.hidden=false;
+}
 function bandCard(){
   const card=$('bandCard');if(!bandsOK()||!D.imd_bands.atolls){card.hidden=true;return}
   const bs=D.imd_bands.bands,A=D.imd_bands.atolls,rank=v=>v==null?-1:v,join=x=>x.length>1?x.slice(0,-1).join(', ')+' and '+x[x.length-1]:x[0]||'';
