@@ -1,7 +1,8 @@
-status 200 bytes 38969
+status 200 bytes 39275
 /Forecast/marquee_data/ विज्ञप्ति 08.12.2026.pdf
 /Forecast/marquee_data/ विज्ञप्ति 08.12.2026_1796718711.pdf
 /Forecast/marquee_data/ विज्ञप्ति 30.11.26.pdf
+/Forecast/marquee_data/13. National Bulletin No 13-09Dec2026_0530IST.pdf
 /Forecast/marquee_data/ERF 03.12.26.pdf
 /Forecast/marquee_data/Monthly-Press_1795842228.pdf
 /Forecast/marquee_data/Press Release 08-12-2026.pdf
@@ -24,14 +25,14 @@ https://imdpune.gov.in/caui/health.pdf
 https://internal.imd.gov.in/advertisements/20260514_advt_119.pdf
 https://internal.imd.gov.in/section/nhac/dynamic/hmc.pdf
 https://mausam.imd.gov.in/Forecast/marquee_data/Invitation%20of%20Proposals%20for%20Addressing%20Key%20Challenges.pdf
-https://mausam.imd.gov.in/backend/assets/cyclone_pdf/12__National_Bulletin_No_12-09Dec2026_0230IST.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/13__National_Bulletin_No_13-09Dec2026_0530IST.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/No_Cyclone5.pdf
-https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_cyclone_advisory_No_4_based_on_2100_UTC_of_08_12_2026.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_cyclone_advisory_No_5_based_on_0000_UTC_of_09_12_20261.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/airports.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/cities.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/districts.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/industries.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/ports.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/refineries.pdf
-https://mausam.imd.gov.in/backend/assets/cyclone_pdf/hindi6.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/hindi7.pdf
 https://www.clivar.org/sites/default/files/documents/CLIVAR%20Exchanges%2079%20Monsoon%20Mission%20Final.pdf
