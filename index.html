@@ -82,9 +82,9 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
 .hud .s{font-size:13px;color:var(--map-muted)}
 .hud .w{font:600 26px/1.1 var(--display,Inter);margin-top:var(--s1)}.hud .w small{font:500 14px Inter,system-ui,sans-serif;color:var(--map-muted);margin-left:var(--s1)}
 @media(max-width:600px){.hud .w{font-size:22px}}
-.hud>div:first-child{min-width:0;flex:1}.hud .r{text-align:right;flex:none;max-width:45%}.hud .r .s{overflow:hidden;text-overflow:ellipsis}
+.hud>div:first-child{min-width:0;flex:1}.hud>div>div{width:fit-content;max-width:100%}.hud .r>div{margin-left:auto}.hud .r{text-align:right;flex:none;max-width:45%}.hud .r .s{overflow:hidden;text-overflow:ellipsis}
 .hud .big{font-size:20px;font-weight:600;line-height:1.25;white-space:nowrap}.hud .r .s{white-space:nowrap}
-@media(max-width:600px){.stage{height:min(72vh,560px)}.hud{left:12px;top:12px;right:12px}.hud .t,.hud .big{font-size:16px}}
+@media(max-width:600px){.stage{height:min(72vh,560px)}.hud{left:12px;top:12px;right:12px}.hud .t,.hud .big{font-size:16px}.hud .s{font-size:12px;line-height:1.4}}
 </style>
 <section class="grid2">
   <div class="card">
@@ -131,12 +131,6 @@ input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--ink)}
   <div class="legend" id="legend"></div>
 </section>
 
-<section class="card" id="imdMap" hidden>
-  <h2>IMD's wind map</h2>
-  <p class="cdesc" id="imdMapNote"></p>
-  <a id="imdMapLink" target="_blank" rel="noopener"><img id="imdMapImg" alt="IMD forecast track and wind areas map from the national bulletin"></a>
-</section>
-<style>#imdMap img{display:block;width:100%;max-width:760px;height:auto;margin:var(--s4) auto 0;border:1px solid var(--border);border-radius:8px;background:#fff}</style>
 <details class="card off" id="bandCard" hidden>
   <summary><div><h2>Islands in IMD's wind areas</h2><small>Which atolls, islands and resorts fall in each area</small></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
   <p class="cdesc" id="bandNote" style="margin-top:12px"></p>
@@ -309,8 +303,8 @@ function catOf(p){const n=String(p.cat||'').toLowerCase();
   if(n.startsWith('very severe'))return CAT[4];if(n.startsWith('severe'))return CAT[3];if(n.startsWith('cyclonic'))return CAT[2];if(n.startsWith('deep'))return CAT[1];if(n.startsWith('depression'))return CAT[0];
   const v=vmaxOf(p);for(let i=CAT.length-1;i>=0;i--)if(v>=CAT[i][3])return CAT[i];return CAT[0]}
 const vmaxOf=p=>{const n=String(p.w).split('-').map(Number);return n[1]||n[0]||50};
-const MAPC={dark:{atoll:'45,212,191',wind:'250,250,250',grid:'rgba(255,255,255,.05)',land:'#3f3f46',reef:'212,212,216',reefA:[.32,.5],place:'#a1a1aa',halo:'rgba(24,24,27,.9)',lab:'#d4d4d8',labHot:'#fafafa',day:'#a1a1aa',glow:'250,250,250',eye:'#fafafa',eyeIn:'#18181b',ring:'rgba(250,250,250,.22)'},
- light:{atoll:'13,110,102',wind:'39,39,42',grid:'rgba(0,0,0,.06)',land:'#d4d4d8',reef:'63,63,70',reefA:[.45,.7],place:'#71717a',halo:'rgba(244,244,245,.95)',lab:'#3f3f46',labHot:'#18181b',day:'#52525b',glow:'24,24,27',eye:'#18181b',eyeIn:'#f4f4f5',ring:'rgba(24,24,27,.28)'}};
+const MAPC={dark:{atoll:'45,212,191',atollLab:'#7fe3d3',wind:'250,250,250',grid:'rgba(255,255,255,.05)',land:'#3f3f46',reef:'212,212,216',reefA:[.32,.5],place:'#a1a1aa',halo:'rgba(24,24,27,.9)',lab:'#d4d4d8',labHot:'#fafafa',day:'#a1a1aa',glow:'250,250,250',eye:'#fafafa',eyeIn:'#18181b',ring:'rgba(250,250,250,.22)'},
+ light:{atoll:'13,110,102',atollLab:'#0f5e57',wind:'39,39,42',grid:'rgba(0,0,0,.06)',land:'#d4d4d8',reef:'63,63,70',reefA:[.45,.7],place:'#71717a',halo:'rgba(244,244,245,.95)',lab:'#3f3f46',labHot:'#18181b',day:'#52525b',glow:'24,24,27',eye:'#18181b',eyeIn:'#f4f4f5',ring:'rgba(24,24,27,.28)'}};
 Object.assign(MAPC.light,{land:'#D6D0C4',place:'#67635B',halo:'rgba(226,230,234,.95)',lab:'#3B3934',labHot:'#1F1E1C',day:'#55524C',grid:'rgba(31,30,28,.07)',eyeIn:'#E2E6EA'});
 Object.assign(MAPC.dark,{land:'#3A3834',place:'#A39E94',halo:'rgba(31,30,28,.9)',lab:'#D8D4CD',labHot:'#F3F1EC',day:'#A39E94',eyeIn:'#1F1E1C'});
 // IMD's legend colours for the area of maximum sustained wind (sampled from the bulletin graphic), except that the
@@ -320,14 +314,30 @@ let MC=MAPC.dark;
 const LIGHT_CAT={D:'#71717a',DD:'#d97706',CS:'#ea580c',SCS:'#dc2626'};
 const cc=c=>(MC===MAPC.light&&LIGHT_CAT[c[0]])||c[2];
 const GEO=JSON.parse(document.getElementById('geo').textContent);
-// one filled outline per atoll: reef lines that sit within about 2 km of each other are grouped and wrapped in their convex hull
-const HULLS=(()=>{const R=GEO.reef.map(r=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of r){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}return{r,bb:[a,b,c,d]}}),g=.015,par=R.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
-  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const p=R[i].bb,q=R[j].bb;if(p[0]-g<=q[2]&&q[0]-g<=p[2]&&p[1]-g<=q[3]&&q[1]-g<=p[3])par[f(i)]=f(j)}
+// one filled outline per atoll: each reef line takes the atoll of the nearest island (islands.json); reef lines and islands
+// of the same atoll within about 5 km of each other are grouped and wrapped in their convex hull (fills gaps in the reef data)
+let HULLS=[],AHULL={};
+function buildHulls(isl){const pts=isl?[...(isl.inhabited||[]),...(isl.resorts||[])]:[],tag=r=>{let best=null,bd=.04;for(const [,at,la,lo] of pts)for(const q of r){const d=(q[0]-lo)**2+(q[1]-la)**2;if(d<bd){bd=d;best=at}}return best||'?'};
+  const R=GEO.reef.map(r=>({r,at:tag(r)})).concat(pts.map(([,at,la,lo])=>({r:[[lo,la]],at}))).map(o=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of o.r){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}o.bb=[a,b,c,d];return o}),g=.045,par=R.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const p=R[i].bb,q=R[j].bb;if(R[i].at===R[j].at&&p[0]-g<=q[2]&&q[0]-g<=p[2]&&p[1]-g<=q[3]&&q[1]-g<=p[3])par[f(i)]=f(j)}
   const grp={};R.forEach((o,i)=>(grp[f(i)]=grp[f(i)]||[]).push(...o.r));
-  return Object.values(grp).map(pts=>{pts=pts.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
+  const hullOf=pts=>{pts=pts.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],up=[];
     for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
     for(const p of pts.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
-    return lo.slice(0,-1).concat(up.slice(0,-1))}).filter(h=>h.length>2)})();
+    return lo.slice(0,-1).concat(up.slice(0,-1))};
+  const ents=Object.keys(grp).map(k=>({at:R[k].at,h:hullOf(grp[k])})).filter(o=>o.h.length>2);
+  HULLS=ents.map(o=>o.h);AHULL={};
+  /* outline each atoll's name is set against: its islands and reefs together, leaving out far outliers
+     (Makunudhoo for Haa Dhaalu, Kaashidhoo for Kaafu) so the name stays with the main body */
+  const by={};for(const [,at,la,lo] of pts)(by[at]=by[at]||[]).push([lo,la]);
+  const med=v=>{v=v.slice().sort((a,b)=>a-b);return v[v.length>>1]};
+  for(const at in by){const ps=by[at],mx=med(ps.map(p=>p[0])),my=med(ps.map(p=>p[1])),dd=p=>Math.hypot(p[0]-mx,p[1]-my),rad=Math.max(.12,2.2*med(ps.map(dd)));
+    let keep=ps.filter(p=>dd(p)<=rad);
+    for(const o of ents){if(o.at!==at)continue;const cx=o.h.reduce((t,p)=>t+p[0],0)/o.h.length,cy=o.h.reduce((t,p)=>t+p[1],0)/o.h.length;if(dd([cx,cy])<=rad+.08)keep=keep.concat(o.h)}
+    let h=hullOf(keep);if(h.length<3){const p=keep[0]||[mx,my],e=.012;h=[[p[0]-e,p[1]-e],[p[0]+e,p[1]-e],[p[0]+e,p[1]+e],[p[0]-e,p[1]+e]]}
+    let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [x,y] of h){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}
+    AHULL[at]={h,cx:(a+c)/2,cy:(b+d)/2}}}
+buildHulls(null);
 const H=3600e3,MV=5*H,MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const p2=n=>String(n).padStart(2,'0'),mv=t=>new Date(t+MV);
 const fmt=t=>{const d=mv(t);return WD[d.getUTCDay()]+' '+d.getUTCDate()+' '+MON[d.getUTCMonth()]+', '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())};
@@ -372,7 +382,6 @@ function load(d){
    if(ledeOK)$('lede').textContent=LEDE}
   fresh();
   try{bandCard()}catch(e){$('bandCard').hidden=true}
-  try{imdMapCard()}catch(e){$('imdMap').hidden=true}
   table();warnings();try{matrix()}catch(e){$('mxCard').hidden=true;console.error(e)}legend();days();tide();notices();
   {const pk=TR.reduce((m,p)=>vmaxOf(p)>vmaxOf(m)?p:m,TR[0]);$('wsPeak').textContent=`IMD expects ${d.system.name?d.system.name[0]+d.system.name.slice(1).toLowerCase()+"'s":'the storm\'s'} strongest winds near the centre at ${pk.w} km/h, gusting ${pk.g}, around ${fmtS(pk.t)}.`}
   const iss=parseT(d.system.issued);
@@ -406,7 +415,7 @@ function crossText(){
 function crossing(){$('cross').hidden=true}
 setInterval(()=>{fresh();notices();if(D&&TR&&!CPAPICK&&CPADAY!==dayKey(Date.now()))try{table()}catch(e){}},60e3);
 function days(){const el=$('days'),nd=(TE-T0)/(24*H),room=(el.clientWidth||600)/nd,short=room<64,step=room<30?2:1;const out=[];let i=0;for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t+=24*H,i++){if(i%step)continue;const pc=(t-T0)/(TE-T0)*100;out.push(`<span style="left:${pc.toFixed(2)}%">${short?'':WD[mv(t).getUTCDay()]+' '}${mv(t).getUTCDate()}</span>`)}el.innerHTML=out.join('')}
-function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${cc(c)}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')+(bandsOK()?`<div class="lgb"><span>IMD wind areas, whole forecast:</span>${D.imd_bands.bands.map(b=>{const c=MC.band[Math.min(b.id,3)],bs=D.imd_bands.bands;return `<i style="background:rgba(${c},.22);border:1.5px solid rgb(${c})"></i><span>${bandName(b)}${b===bs[bs.length-1]?' km/h':''}</span>`}).join('')}</div>`:'')+'<div style="white-space:normal">Wind streaks are illustrative.</div>';}
+function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${cc(c)}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')+(MAPB()?`<div class="lgb"><span>IMD wind areas, whole forecast:</span>${MAPB().bands.map(b=>{const c=MC.band[Math.min(b.id,3)],bs=MAPB().bands;return `<i style="background:rgba(${c},.22);border:1.5px solid rgb(${c})"></i><span>${bandName(b)}${b===bs[bs.length-1]?' km/h':''}</span>`}).join('')}</div>`:'')+'<div style="white-space:normal">Wind streaks are illustrative.</div>';}
 function aria(){slider.setAttribute('aria-valuetext',fmt(cur))}
 
 let CURS=[],TA=0,TB=1;
@@ -432,23 +441,14 @@ function dayKeys(){
 // Chaikin corner cutting, two passes: removes the pixel stair-steps traced from IMD's picture without moving the outline more than about a pixel
 function smoothRing(pts){let a=pts;for(let k=0;k<2;k++){const o=[];for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];o.push([.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]])}a=o}return a}
 // IMD's wind areas listed by atoll, from the band picture read at each atoll's capital and its north and south ends
-function imdMapCard(){
-  const c=$('imdMap'),m=D.imd_map;if(!m||m.bulletin!==D.system.bulletin){c.hidden=true;return}
-  const src='data/imd_map.jpg?b='+encodeURIComponent(m.bulletin),img=$('imdMapImg');
-  if(m.w&&m.h){img.width=m.w;img.height=m.h}
-  if(img.getAttribute('src')!==src)img.src=src;$('imdMapLink').href=src;
-  const b=m.based_on?parseT(m.based_on):NaN;
-  $('imdMapNote').textContent=`As published in IMD bulletin No. ${m.bulletin}`+(isFinite(b)?`, based on the storm's position at ${fmtS(b)} Maldives time.`:'.')+(bandsOK()?'':' The wind areas are not drawn on the map above for this bulletin because this picture is based on an earlier position than IMD\'s forecast table.');
-  c.hidden=false;
-}
 function bandCard(){
-  const card=$('bandCard');if(!bandsOK()||!D.imd_bands.atolls){card.hidden=true;return}
-  const bs=D.imd_bands.bands,A=D.imd_bands.atolls,rank=v=>v==null?-1:v,join=x=>x.length>1?x.slice(0,-1).join(', ')+' and '+x[x.length-1]:x[0]||'';
+  const card=$('bandCard'),MB=MAPB();if(!MB||!MB.atolls){card.hidden=true;return}
+  const bs=MB.bands,A=MB.atolls,rank=v=>v==null?-1:v,join=x=>x.length>1?x.slice(0,-1).join(', ')+' and '+x[x.length-1]:x[0]||'';
   const groups=[...bs].sort((p,q)=>q.id-p.id).map(b=>{
     const at=ATOLLS.filter(a=>A[a.isle]&&A[a.isle].capital===b.id).map(a=>a.atoll);
     const part=ATOLLS.filter(a=>A[a.isle]&&rank(A[a.isle].capital)<b.id&&rank(A[a.isle].max)>=b.id).map(a=>a.atoll);
     return {b,at,part}});
-  const IS=D.imd_bands.islands,ord=Object.fromEntries(ATOLLS.map((a,i)=>[a.atoll,i]));
+  const IS=MB.islands,ord=Object.fromEntries(ATOLLS.map((a,i)=>[a.atoll,i]));
   // strongest band anywhere in each atoll: capital and end points, plus every island when the island list is there
   const amax={};for(const a of ATOLLS)amax[a.atoll]=A[a.isle]?A[a.isle].max:null;
   if(IS)for(const k of ['inhabited','resorts'])for(const [,at,b] of IS[k]||[])if(at in amax&&rank(b)>rank(amax[at]))amax[at]=b;
@@ -467,11 +467,14 @@ ${at.length?`<div class="at">${esc(join(at))}</div>`:''}${part.length?`<div clas
    +(out.length||has(null)?`<div class="bg"><span class="sw" style="background:var(--bg-subtle);outline:1px solid var(--border)"></span><div><div class="bk" style="font-size:16px">Outside IMD's 52+ km/h area</div>${out.length?`<div class="at">${esc(join(out))}</div>`:''}${isl(null)}</div></div>`:'');
   card.hidden=false;
 }
-function bandsOK(){const b=D&&D.imd_bands;return !!(b&&Array.isArray(b.bands)&&b.bands.length&&b.bands.every(x=>x&&Array.isArray(x.kmh)&&Array.isArray(x.rings))&&D.system&&b.bulletin===D.system.bulletin)}
+function bandsValid(b){return !!(b&&Array.isArray(b.bands)&&b.bands.length&&b.bands.every(x=>x&&Array.isArray(x.kmh)&&Array.isArray(x.rings)))}
+function bandsOK(){const b=D&&D.imd_bands;return bandsValid(b)&&!!D.system&&b.bulletin===D.system.bulletin}
+// the last band picture that could be read stands in when IMD's latest one cannot be placed
+function MAPB(){if(bandsOK())return D.imd_bands;const p=D&&D.imd_bands_prev;return bandsValid(p)&&D.system&&p.system===D.system.id&&+p.bulletin<+D.system.bulletin&&+D.system.bulletin-p.bulletin<=4?p:null}
 const bandName=b=>b.kmh[1]==null?b.kmh[0]+'+':b.kmh[0]+' to '+b.kmh[1];
 function bandLine(a){
-  if(!bandsOK()||!D.imd_bands.atolls)return'';const e=D.imd_bands.atolls[a.isle];if(!e)return'';
-  const bs=D.imd_bands.bands,nm=id=>{const b=bs.find(x=>x.id===id);return b?bandName(b)+' km/h':null};
+  const MB=MAPB();if(!MB||!MB.atolls)return'';const e=MB.atolls[a.isle];if(!e)return'';
+  const bs=MB.bands,nm=id=>{const b=bs.find(x=>x.id===id);return b?bandName(b)+' km/h':null};
   if(e.max==null)return `Outside IMD's ${bs[0].kmh[0]}+ km/h area.`;
   const hi=nm(e.max),lo=e.min==null?null:nm(e.min);if(!hi)return'';
   if(e.min===e.max)return `IMD wind graphic: in the ${hi} area at some point.`;
@@ -670,37 +673,68 @@ function stepWind(dt){
 
 function drawBase(){
   xB.clearRect(0,0,W,Hh);
-  xB.strokeStyle=MC.grid;xB.lineWidth=1;xB.font='500 11px Inter,system-ui,sans-serif';xB.fillStyle=MC.place;
-  const st=cam.sw>7?2:1;
-  for(let lon=Math.ceil(LON(0));lon<=LON(W);lon++){if(lon%st)continue;xB.beginPath();xB.moveTo(X(lon),0);xB.lineTo(X(lon),Hh);xB.stroke();xB.fillText(lon+'°E',X(lon)+4,Hh-8)}
-  for(let lat=Math.ceil(LAT(Hh));lat<=LAT(0);lat++){if(lat%st)continue;const y=Y(lat);if(y<96)continue;xB.beginPath();xB.moveTo(0,y);xB.lineTo(W,y);xB.stroke();xB.fillText(lat<0?-lat+'°S':lat+'°N',W-36,y-4)}
+  xB.strokeStyle=MC.grid;xB.lineWidth=1;
+  const st=cam.sw>7?2:1,glab=[];
+  for(let lon=Math.ceil(LON(0));lon<=LON(W);lon++){if(lon%st)continue;const x=X(lon);xB.beginPath();xB.moveTo(x,0);xB.lineTo(x,Hh);xB.stroke();if(x>8&&x<W-58)glab.push([lon+'\u00b0E',x+4,Hh-7,'start'])}
+  const zr=zcBox();
+  for(let lat=Math.ceil(LAT(Hh));lat<=LAT(0);lat++){if(lat%st)continue;const y=Y(lat);xB.beginPath();xB.moveTo(0,y);xB.lineTo(W,y);xB.stroke();if(y<30||inHud(W-20,y-6)||y>Hh-24||(y>zr[1]-4&&y<zr[1]+zr[3]+14))continue;glab.push([lat<0?-lat+'\u00b0S':lat?lat+'\u00b0N':'0\u00b0',W-7,y-4,'end'])}
   const ring=r=>{xB.beginPath();r.forEach((p,i)=>i?xB.lineTo(X(p[0]),Y(p[1])):xB.moveTo(X(p[0]),Y(p[1])))};
   xB.fillStyle=MC.land;for(const r of GEO.land){ring(r);xB.closePath();xB.fill()}
-  // atolls: solid shapes in one strong colour (reef rim filled, islands on top), so the Maldives reads first after the storm
+  /* atolls: solid shapes in one strong colour (reef rim filled, islands on top), so the Maldives reads first after the storm */
   xB.fillStyle=`rgba(${MC.atoll},.32)`;xB.strokeStyle=`rgb(${MC.atoll})`;xB.lineWidth=cam.sw<8?1.2:1;xB.lineJoin='round';
   for(const h of HULLS){ring(h);xB.closePath();xB.fill()}
   for(const r of GEO.reef){ring(r);xB.stroke()}
   xB.fillStyle=`rgb(${MC.atoll})`;for(const r of GEO.isl){ring(r);xB.closePath();xB.fill()}
-  if(bandsOK())for(const b of D.imd_bands.bands){const c=MC.band[Math.min(b.id,3)];xB.fillStyle=`rgba(${c},.12)`;xB.strokeStyle=b.id===0&&MC===MAPC.light?'rgb(120,128,145)':`rgba(${c},.9)`;xB.lineWidth=1.25;xB.lineJoin='round';
+  if(MAPB())for(const b of MAPB().bands){const c=MC.band[Math.min(b.id,3)];xB.fillStyle=`rgba(${c},.12)`;xB.strokeStyle=b.id===0&&MC===MAPC.light?'rgb(120,128,145)':`rgba(${c},.9)`;xB.lineWidth=1.25;xB.lineJoin='round';
     for(const r of b.rings||[]){const sm=smoothRing(r.map(p=>[X(p[1]),Y(p[0])]));xB.beginPath();sm.forEach((p,i)=>i?xB.lineTo(p[0],p[1]):xB.moveTo(p[0],p[1]));xB.closePath();xB.fill();xB.stroke()}}
-  const lx=X(80.75),ly=Y(7.6);if(lx>40&&lx<W-60&&ly>100&&ly<Hh-40){xB.fillStyle=MC.place;xB.font='500 12px Inter,system-ui,sans-serif';xB.textAlign='center';xB.fillText('Sri Lanka',lx,ly);xB.textAlign='start'}
+  /* graticule figures sit on top of the land so the coast never cuts them, in the quietest type on the map */
+  xB.font=`500 ${TY.grid}px ${F_TXT}`;xB.fillStyle=MC.place;xB.globalAlpha=.85;for(const [t,x,y,al] of glab){xB.textAlign=al;xB.fillText(t,x,y)}xB.globalAlpha=1;
+  /* neighbouring countries: wide spaced capitals, the same quiet colour */
+  xB.font=`500 ${TY.grid+.5}px ${F_TXT}`;xB.letterSpacing='1.6px';xB.textAlign='center';
+  for(const [t,lo,la] of [['SRI LANKA',80.72,7.55],['INDIA',77.9,10.5]]){const lx=X(lo),ly=Y(la);if(lx>50&&lx<W-70&&ly>34&&!inHud(lx-30,ly)&&!inHud(lx+30,ly)&&ly<Hh-40)xB.fillText(t,lx+.8,ly)}
+  xB.letterSpacing='0px';xB.textAlign='start';
 }
 
-let spin=0,LB=[];
+let spin=0,LB=[],SOFT=[];
+/* map type: one family for places (Inter), condensed capitals for atolls, one halo width, sizes in CSS px */
+const F_TXT='Inter,system-ui,sans-serif',F_CAP="'Barlow Condensed',Inter,system-ui,sans-serif";
+const TY={atoll:11.5,atollLs:1.3,city:11.5,key:10.5,isle:10,resort:9.5,day:10,grid:9.5,halo:2.6};
+const ZCEL=document.querySelector('.zc');
+function zcBox(){return ZCEL?[ZCEL.offsetLeft-8,ZCEL.offsetTop-8,ZCEL.offsetWidth+20,ZCEL.offsetHeight+16]:[W-64,Hh-190,64,160]}
 function scaleBar(){
-  const kpp=110.57/sc(),nice=[10,25,50,100,200,250,500,1000];let km=nice[0];for(const n of nice)if(n/kpp<=120)km=n;
-  const len=km/kpp,x=14,y=Hh-40;
-  xT.strokeStyle=MC.halo;xT.lineWidth=4;xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke();
-  xT.strokeStyle=MC.day;xT.lineWidth=1.5;xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke();
-  label(km+' km',x+len+6,y+3,'start',MC.day,500);LB.push([x-4,y-16,len+60,22]);
+  const kpp=110.57/sc(),nice=[10,25,50,100,200,250,500,1000];let km=nice[0];for(const n of nice)if(n/kpp<=(W<600?84:110))km=n;
+  const len=Math.round(km/kpp),x=14.5,y=Hh-33.5,path=()=>{xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke()};
+  xT.lineCap='butt';xT.lineJoin='miter';
+  xT.strokeStyle=MC.halo;xT.lineWidth=3.5;path();xT.strokeStyle=MC.day;xT.lineWidth=1;path();
+  label(km+' km',x+len+6,y+1,'start',MC.day,500,TY.day);LB.push([x-4,y-12,len+52,18]);
 }
-let HUDH=96;function free(b){const hud=[[0,0,W,HUDH],[0,Hh-24,W,24],[W-64,Hh-190,64,160],[W-46,0,46,Hh]];/* HUD, lon labels, zoom buttons, lat labels */for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
-function label(txt,x,y,al,col,weight){xT.font=`${weight} 12px Inter,system-ui,sans-serif`;xT.textAlign=al;xT.lineJoin='round';xT.lineWidth=3;xT.strokeStyle=MC.halo;xT.strokeText(txt,x,y);xT.fillStyle=col;xT.fillText(txt,x,y);xT.textAlign='start'}
+let HUDH=96,HB=[[0,0,9999,96]];
+function inHud(x,y){for(const o of HB)if(x>o[0]&&x<o[0]+o[2]&&y>o[1]&&y<o[1]+o[3])return true;return false}
+function hit(b,o){return b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1]}
+function free(b){const hud=HB.concat([[0,0,W,40],[0,Hh-20,W,20],zcBox(),[W-36,0,36,Hh]]);/* HUD, lon labels, zoom buttons, lat labels */for(const o of LB)if(hit(b,o))return false;for(const o of hud)if(hit(b,o))return false;return b[0]>2&&b[0]+b[2]<W-2&&b[1]>0&&b[1]+b[3]<Hh}
+function soft(b,skip){for(const o of SOFT)if(o!==skip&&hit(b,o))return true;return false}
+function label(txt,x,y,al,col,weight,fs=12,ls='0px',fam=F_TXT){xT.font=`${weight} ${fs}px ${fam}`;xT.letterSpacing=ls;xT.textAlign=al;xT.lineJoin='round';xT.miterLimit=2;xT.lineWidth=TY.halo;xT.strokeStyle=MC.halo;xT.strokeText(txt,x,y);xT.fillStyle=col;xT.fillText(txt,x,y);xT.textAlign='start';xT.letterSpacing='0px'}
+/* put one label at the first candidate spot that is clear. cands: [x,y,align] with y the vertical middle of the text.
+   pass 0 also keeps off the track and the island dots, pass 1 only off other labels. o.strict: never sit on a dot or the track */
+function put(txt,cands,o){
+  const fs=o.fs,ls=o.ls||0,fam=o.fam||F_TXT;xT.font=`${o.wt} ${fs}px ${fam}`;xT.letterSpacing=ls+'px';const w=xT.measureText(txt).width-ls;xT.letterSpacing='0px';
+  for(let pass=0;pass<(o.strict?1:2);pass++)for(const [x,y,al] of cands){
+    const bx=al==='start'?x:al==='end'?x-w:x-w/2,box=[bx-2.5,y-fs*.5-1.5,w+5,fs+3];
+    if(!free(box)||(!pass&&soft(box,o.skip)))continue;
+    LB.push(box);xT.globalAlpha=o.alpha==null?1:o.alpha;label(txt,bx,y+fs*.355,'start',o.col,o.wt,fs,ls+'px',fam);xT.globalAlpha=1;return true}
+  return false}
+/* left and right edge of a shape along one screen row, so a name can sit against the shape itself and not its bounding box */
+function spanAt(h,y){let a=1e9,b=-1e9;for(let i=0;i<h.length;i++){const p=h[i],q=h[(i+1)%h.length];if((p[1]<=y&&q[1]>=y)||(q[1]<=y&&p[1]>=y)){const t=q[1]===p[1]?0:(y-p[1])/(q[1]-p[1]),x=p[0]+(q[0]-p[0])*t;a=Math.min(a,x);b=Math.max(b,x)}}return a<=b?[a,b]:null}
+
 const hud={};
 function setText(id,v){if(hud[id]!==v){hud[id]=v;$(id).textContent=v}}
 const HUDEL=document.querySelector('.hud');
+/* official short codes for the atolls; full names once zoomed in close */
+const ACODE={'Haa Alif':'HA','Haa Dhaalu':'HDh','Shaviyani':'Sh','Noonu':'N','Raa':'R','Baa':'B','Lhaviyani':'Lh','Kaafu':'K','Alif Alif':'AA','Alif Dhaal':'ADh','Vaavu':'V','Meemu':'M','Faafu':'F','Dhaalu':'Dh','Thaa':'Th','Laamu':'L','Gaafu Alif':'GA','Gaafu Dhaalu':'GDh','Gnaviyani':'Gn','Seenu':'S'};
 function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
-  xT.clearRect(0,0,W,Hh);LB=[];
+  /* the two text blocks of the HUD, as wide as their words, so the map between and below them stays usable */
+  if(HUDEL){HB=[];for(const col of HUDEL.children){let w=0;for(const e of col.children)w=Math.max(w,e.offsetWidth);const x0=HUDEL.offsetLeft+col.offsetLeft+(col.classList.contains('r')?col.offsetWidth-w:0);HB.push([x0-12,0,w+24,HUDEL.offsetTop+col.offsetHeight+10])}}
+  xT.clearRect(0,0,W,Hh);LB=[];SOFT=[];
   const c=P,live=cur<=TF;
   // storm exclusion first so labels avoid it
   const V=vmaxOf(c.near),r=clamp(8+V/12,10,18)*(cam.sw<8?1.15:1),sxp=X(c.lon),syp=Y(c.lat);
@@ -712,23 +746,47 @@ function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
     const seg=(p,q,dash,w,al)=>{xT.globalAlpha=al;xT.strokeStyle=col;xT.lineWidth=w;xT.setLineDash(dash);xT.beginPath();xT.moveTo(X(p.lon),Y(p.lat));xT.lineTo(X(q.lon),Y(q.lat));xT.stroke()};
     if(b.t<=cur)seg(a,b,[],3,1);else if(a.t>=cur)seg(a,b,[6,6],2,.8);else{seg(a,c,[],3,1);seg(c,b,[6,6],2,.8)}}
   xT.globalAlpha=1;xT.setLineDash([]);
-  // atolls: nearest first, Malé always
+  /* the track and the island dots are things a label should stay off when it has the choice */
+  for(let i=1;i<TR.length;i++){const ax=X(TR[i-1].lon),ay=Y(TR[i-1].lat),bx=X(TR[i].lon),by=Y(TR[i].lat),n=Math.min(60,Math.ceil(Math.hypot(bx-ax,by-ay)/7));
+    if(Math.max(ax,bx)<0||Math.min(ax,bx)>W||Math.max(ay,by)<0||Math.min(ay,by)>Hh)continue;
+    for(let k=0;k<=n;k++){const f=n?k/n:0;SOFT.push([lerp(ax,bx,f)-3,lerp(ay,by,f)-3,6,6])}}
+  const isl=islandItems();
+  for(const o of isl){o.box=[o.x-o.r-1,o.y-o.r-1,o.r*2+2,o.r*2+2];SOFT.push(o.box)}
+  /* day markers on the forecast track: a tick on the line and the day beside it, placed before the place names */
+  const byDay={};for(const p of TR){if(p.obs)continue;const d=mv(p.t),k=d.getUTCDate(),q=byDay[k];if(!q||Math.abs(d.getUTCHours()-12)<Math.abs(mv(q.t).getUTCHours()-12))byDay[k]=p}
+  for(const p of Object.values(byDay)){const d=mv(p.t),x=X(p.lon),y=Y(p.lat),txt=WD[d.getUTCDay()]+' '+d.getUTCDate()+'  '+catOf(p)[0];
+    if(x<0||x>W||y<26||y>Hh||inHud(x,y))continue;
+    xT.beginPath();xT.arc(x,y,2.6,0,7);xT.fillStyle=MC.halo;xT.fill();xT.lineWidth=1.4;xT.strokeStyle=cc(catOf(p));xT.stroke();
+    put(txt,[[x,y+12,'center'],[x,y-12,'center'],[x+8,y+11,'start'],[x-8,y+11,'end']],{fs:TY.day,wt:500,col:MC.day,strict:false})}
+  /* atolls: nearest first, Malé always */
   const list=ATOLLS.map(a=>({a,d:km(a,c)})).sort((p,q)=>(q.a.isle==='Malé')-(p.a.isle==='Malé')||p.d-q.d);
   const near=list.reduce((m,o)=>o.d<m.d?o:m,list[0]),la=clamp((10-cam.sw)/3,0,1);
   const xc=(MAN()&&MAN().crossing)||(D.system&&D.system.crossing),cb=xc&&Array.isArray(xc.lat)?[Math.min(...xc.lat),Math.max(...xc.lat)]:null;
   for(const {a,d} of list){
     const x=X(a.lon),y=Y(a.lat);if(x<-40||x>W+40||y<-20||y>Hh+20)continue;
-    const hot=live&&d<=100,inb=!!cb&&a.lat>=cb[0]&&a.lat<=cb[1],em=hot||inb,txt=a.isle==='Malé'?'Malé':a.atoll;
+    const hot=live&&d<=100,inb=!!cb&&a.lat>=cb[0]&&a.lat<=cb[1],em=hot||inb,cap=a.isle!=='Malé';
     if(hot){xT.strokeStyle='#ef4444';xT.lineWidth=1.5;xT.beginPath();xT.arc(x,y,6,0,7);xT.stroke()}
-    const alpha=a.isle==='Malé'||em?1:Math.max(la,.75);
-    xT.font=`${em?600:500} 12px Inter,system-ui,sans-serif`;const w=xT.measureText(txt).width;
-    for(const [dx,al] of [[12,'start'],[-12,'end']]){const bx=al==='start'?x+dx-2:x+dx-w-2,box=[bx,y-10,w+4,16];
-      if(free(box)){LB.push(box);xT.globalAlpha=alpha;label(txt,x+dx,y+4,al,em?MC.labHot:MC.lab,em?600:500);xT.globalAlpha=1;break}}
+    if(!cap){const g=isl.length?7:5;put('Malé',[[x+g,y,'start'],[x-g,y,'end'],[x,y-11,'center'],[x,y+11,'center']],{fs:TY.city,wt:600,col:MC.labHot});continue}
+    const full=sc()>=190||!ACODE[a.atoll],txt=full?a.atoll.toUpperCase():ACODE[a.atoll],als=full?TY.atollLs:.4,o={fs:full?TY.atoll:TY.atoll+1,wt:600,ls:als,fam:F_CAP,col:MC.labHot,alpha:1};
+    xT.font=`600 ${o.fs}px ${F_CAP}`;xT.letterSpacing=als+'px';const tw=xT.measureText(txt).width;xT.letterSpacing='0px';
+    /* the atoll's own shape on screen; before the island list loads there is only its capital to go by */
+    const ah=AHULL[a.atoll],hp=ah?ah.h.map(p=>[X(p[0]),Y(p[1])]):[[x-2,y-2],[x+2,y-2],[x+2,y+2],[x-2,y+2]];
+    let l=1e9,t=1e9,r2=-1e9,b=-1e9;for(const [px,py] of hp){l=Math.min(l,px);t=Math.min(t,py);r2=Math.max(r2,px);b=Math.max(b,py)}
+    if(b<34||t>Hh-24||r2<4||l>W-4)continue;
+    /* an atoll that is mostly off the map or under the HUD goes unnamed */
+    {const vt=Math.max(t,40),vb=Math.min(b,Hh-22);if(vb-vt<(b-t)*.5)continue;t=vt;b=vb}
+    const cx=(l+r2)/2,cy=(t+b)/2,hw=r2-l,hh=b-t;
+    /* roomy lagoon: set the name inside the atoll, clear of every dot */
+    if(hw>=tw*1.7+16&&hh>=46&&put(txt,[[cx,cy,'center'],[cx,cy-hh*.18,'center'],[cx,cy+hh*.18,'center']],{...o,strict:true}))continue;
+    /* otherwise beside it: western atolls read to the west, eastern ones to the east, hugging the shape on that row;
+       rows that already carry one of this atoll's named islands on that side go last */
+    const west=(ah?ah.cx:a.lon)<73.2,keys=isl.filter(q=>q.key&&q.at===a.atoll),g=hw<14?5:7,cands=[];
+    for(const side of west?[-1,1]:[1,-1]){
+      const rows=[cy,cy-hh*.27,cy+hh*.27].map(yy=>({yy,pen:keys.some(q=>Math.abs(q.y-yy)<TY.atoll+2&&(q.x-cx)*side>-hw*.2)?1:0})).sort((p,q)=>p.pen-q.pen);
+      for(const {yy} of rows){const sp=spanAt(hp,yy)||[l,r2];cands.push(side>0?[sp[1]+g,yy,'start']:[sp[0]-g,yy,'end'])}}
+    cands.push([cx,t-9,'center'],[cx,b+10,'center']);
+    put(txt,cands,o);
   }
-  // day markers on the forecast track
-  const byDay={};for(const p of TR){if(p.obs)continue;const d=mv(p.t),k=d.getUTCDate(),q=byDay[k];if(!q||Math.abs(d.getUTCHours()-12)<Math.abs(mv(q.t).getUTCHours()-12))byDay[k]=p}
-  for(const p of Object.values(byDay)){const d=mv(p.t);const x=X(p.lon),y=Y(p.lat)+18,txt=WD[d.getUTCDay()]+' '+d.getUTCDate()+'  '+catOf(p)[0];
-    xT.font='600 11px Inter,system-ui,sans-serif';const w=xT.measureText(txt).width,box=[x-w/2-3,y-11,w+6,15];if(free(box)){LB.push(box);label(txt,x,y,'center',MC.day,500)}}
   // storm
   if(live){
     const g=xT.createRadialGradient(sxp,syp,0,sxp,syp,r*4);g.addColorStop(0,`rgba(${MC.glow},.18)`);g.addColorStop(1,`rgba(${MC.glow},0)`);
@@ -753,7 +811,7 @@ function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
   if($('hW').dataset.v!==wv){$('hW').dataset.v=wv;$('hW').innerHTML=wv?`${esc(wv)}<small>km/h</small>`:''}
   setText('hS',live?`${catOf(c.near)[1]}, gusts ${c.near.g} km/h${cur<=OBS?'':', forecast'}`:'Beyond the IMD forecast, model winds only');
   setText('hN',live?Math.round(near.d)+' km':'');setText('hNs',live?'to '+near.a.isle:'');
-  drawIslands();
+  drawIslands(isl);
 }
 
 let playing=false,last=0,lastCam='',visible=true,raf=0,UCAM=null,ISL=null;
@@ -781,22 +839,35 @@ $('zOut').onclick=()=>zoomAt(1/1.6,W/2,Hh/2);$('zFit').onclick=()=>setU(null);
    else if(UCAM&&pts.size===1){const s0=Math.min(W/UCAM.sw,Hh/UCAM.sh);UCAM={...UCAM,cx:UCAM.cx-(p1[0]-p0[0])/s0,cy:UCAM.cy+(p1[1]-p0[1])/s0};cam={...UCAM};lastCam='';redraw()}});
  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size){stage.classList.remove('drag');if(!UCAM)stage.classList.remove('uz')}};
  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up)}
-fetch('data/islands.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.inhabited)){ISL=j;lastCam='';redraw()}}).catch(()=>{});
+fetch('data/islands.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.inhabited)){ISL=j;buildHulls(j);lastCam='';redraw()}}).catch(()=>{});
 // islands appear once the map is zoomed in far enough to tell them apart; dot colour is the IMD area the island falls in
-function drawIslands(){
-  if(!ISL)return;const s=sc();if(s<110)return;
-  const bm={};if(bandsOK()&&D.imd_bands.islands)for(const k of ['inhabited','resorts'])for(const [n,at,b] of D.imd_bands.islands[k]||[])bm[k+n+at]=b;
-  const lab=s>=190,rlab=s>=420;
+// important islands (atoll capitals, Hulhumalé, Villimalé, islands with airports) are named from the default view;
+// every inhabited island gets a dot and a name as the map zooms in, resorts after that
+const KEYI=new Set(ATOLLS.map(a=>a.isle+'|'+a.atoll).concat(['Hulhumalé|Kaafu','Villimalé|Kaafu','Hanimaadhoo|Haa Dhaalu','Dharavandhoo|Baa','Maamigili|Alif Dhaal','Thimarafushi|Thaa','Gan|Laamu']));
+function islandItems(){
+  const s=sc(),all=s>=110,mid=s>=64,items=[];if(!ISL||s<40)return items;
+  /* IMD area of each island; the highest area id on the map is the inner, strongest one */
+  const bm={},mb=MAPB();let top=-1;if(mb&&mb.islands)for(const k of ['inhabited','resorts'])for(const [n,at,b] of mb.islands[k]||[]){bm[k+n+at]=b;if(b!=null&&b>top)top=b}
+  if(mb&&mb.bands)for(const b of mb.bands)if(b.id>top)top=b.id;
+  const xc=(MAN()&&MAN().crossing)||(D.system&&D.system.crossing),cb=xc&&Array.isArray(xc.lat)?[Math.min(...xc.lat),Math.max(...xc.lat)]:null,inb=la=>!!cb&&la>=cb[0]&&la<=cb[1];
   for(const [k,list] of [['resorts',ISL.resorts||[]],['inhabited',ISL.inhabited]])for(const [n,at,la,lo] of list){
-    const x=X(lo),y=Y(la);if(x<-20||x>W+20||y<HUDH||y>Hh+20)continue;
-    const b=bm[k+n+at],c=b==null?null:MC.band[Math.min(b,3)];
-    xT.beginPath();xT.arc(x,y,k==='inhabited'?3.2:2.6,0,7);
-    if(k==='inhabited'){xT.fillStyle=c?`rgb(${c})`:MC.place;xT.fill();xT.lineWidth=1;xT.strokeStyle=MC.halo;xT.stroke()}
-    else{xT.lineWidth=1.4;xT.strokeStyle=c?`rgb(${c})`:MC.place;xT.stroke()}
-    if((k==='inhabited'?lab:rlab)&&!(n==='Malé'&&at==='Kaafu')){   // Malé already carries a label
-      xT.font='500 12px Inter,system-ui,sans-serif';const w=xT.measureText(n).width;
-      for(const [dx,al] of [[6,'start'],[-6,'end']]){const bx=al==='start'?x+dx-2:x+dx-w-2,box=[bx,y-9,w+4,14];
-        if(free(box)){LB.push(box);xT.save();xT.font='500 11px Inter,system-ui,sans-serif';label(n,x+dx,y+4,al,k==='inhabited'?MC.lab:MC.place,500);xT.restore();break}}}}
+    const key=k==='inhabited'&&KEYI.has(n+'|'+at),b=bm[k+n+at],inner=k==='inhabited'&&top>0&&b===top&&mid;if(!all&&!key&&!inner)continue;
+    const x=X(lo),y=Y(la);if(x<-20||x>W+20||y<40||y>Hh+20||inHud(x,y))continue;
+    items.push({k,n,at,la,x,y,key,inner,b,r:k==='inhabited'?(key?3:inner?2.7:2.5):2.1,pr:key&&inb(la)?0:key&&b===top&&top>0?1:inner?2:key?3:k==='inhabited'?4:5})}
+  return items}
+function drawIslands(items){
+  if(!items.length)return;const s=sc(),lab=s>=190,rlab=s>=420;
+  for(const o of items){const b=o.b,c=b==null?null:MC.band[Math.min(b,3)];
+    xT.beginPath();xT.arc(o.x,o.y,o.r,0,7);
+    if(o.k==='inhabited'){xT.fillStyle=c?`rgb(${c})`:MC.lab;xT.fill();xT.lineWidth=1;xT.strokeStyle=MC.halo;xT.stroke()}
+    else{xT.lineWidth=1.2;xT.strokeStyle=c?`rgb(${c})`:MC.place;xT.stroke()}}
+  const order=items.slice().sort((p,q)=>p.pr-q.pr);
+  for(const o of order){if(o.n==='Malé'&&o.at==='Kaafu')continue;   /* Malé already carries a label */
+    if(!(o.key||o.inner||(o.k==='inhabited'?lab:rlab)))continue;
+    /* names read outward from the atoll, so they sit on open water and not across the lagoon */
+    const ah=AHULL[o.at],out=ah&&X(ah.cx)>o.x+1?-1:1,g=o.r+4,R=[o.x+g,o.y,'start'],Lf=[o.x-g,o.y,'end'];
+    const fs=o.key?TY.key:o.k==='inhabited'?TY.isle:TY.resort,strong=o.key||o.inner;
+    put(o.n,[out>0?R:Lf,out>0?Lf:R,[o.x,o.y-o.r-fs*.5-3,'center'],[o.x,o.y+o.r+fs*.5+3,'center']],{fs,wt:strong?500:400,col:o.k==='inhabited'?(strong?MC.labHot:MC.lab):MC.place,skip:o.box,strict:!o.key&&s<190})}
 }
 function frame(ts){
   raf=0;const dt=Math.min(64,ts-(last||ts));last=ts;
