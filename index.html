@@ -654,7 +654,7 @@ function scaleBar(){
   xT.strokeStyle=MC.day;xT.lineWidth=1.5;xT.beginPath();xT.moveTo(x,y-4);xT.lineTo(x,y);xT.lineTo(x+len,y);xT.lineTo(x+len,y-4);xT.stroke();
   label(km+' km',x+len+6,y+3,'start',MC.day,500);LB.push([x-4,y-16,len+60,22]);
 }
-let HUDH=96;function free(b){const hud=[[0,0,W,HUDH],[0,Hh-24,W,24],[W-64,Hh-190,64,160]];for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
+let HUDH=96;function free(b){const hud=[[0,0,W,HUDH],[0,Hh-24,W,24],[W-64,Hh-190,64,160],[W-46,0,46,Hh]];/* HUD, lon labels, zoom buttons, lat labels */for(const o of LB.concat(hud))if(b[0]<o[0]+o[2]&&b[0]+b[2]>o[0]&&b[1]<o[1]+o[3]&&b[1]+b[3]>o[1])return false;return b[0]>0&&b[0]+b[2]<W&&b[1]>0&&b[1]+b[3]<Hh}
 function label(txt,x,y,al,col,weight){xT.font=`${weight} 12px Inter,system-ui,sans-serif`;xT.textAlign=al;xT.lineJoin='round';xT.lineWidth=3;xT.strokeStyle=MC.halo;xT.strokeText(txt,x,y);xT.fillStyle=col;xT.fillText(txt,x,y);xT.textAlign='start'}
 const hud={};
 function setText(id,v){if(hud[id]!==v){hud[id]=v;$(id).textContent=v}}
@@ -663,7 +663,7 @@ function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
   xT.clearRect(0,0,W,Hh);LB=[];
   const c=P,live=cur<=TF;
   // storm exclusion first so labels avoid it
-  const V=vmaxOf(c.near),r=clamp(10+V/7,14,26)*(cam.sw<8?1.2:1),sxp=X(c.lon),syp=Y(c.lat);
+  const V=vmaxOf(c.near),r=clamp(8+V/12,10,18)*(cam.sw<8?1.15:1),sxp=X(c.lon),syp=Y(c.lat);
   if(live)LB.push([sxp-r*1.3,syp-r*1.3,r*2.6,r*2.6]);
   scaleBar();
   // track by category
@@ -692,9 +692,18 @@ function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
   if(live){
     const g=xT.createRadialGradient(sxp,syp,0,sxp,syp,r*4);g.addColorStop(0,`rgba(${MC.glow},.18)`);g.addColorStop(1,`rgba(${MC.glow},0)`);
     xT.fillStyle=g;xT.beginPath();xT.arc(sxp,syp,r*4,0,7);xT.fill();
-    xT.save();xT.translate(sxp,syp);xT.rotate(-spin);xT.strokeStyle=cc(catOf(c.near));xT.lineWidth=3;
-    for(let k=0;k<2;k++){xT.rotate(Math.PI);xT.beginPath();xT.arc(r*.45,0,r*.55,Math.PI*.05,Math.PI*.95);xT.stroke()}
-    xT.fillStyle=MC.eye;xT.beginPath();xT.arc(0,0,r*.28,0,7);xT.fill();xT.fillStyle=MC.eyeIn;xT.beginPath();xT.arc(0,0,r*.14,0,7);xT.fill();xT.restore();
+    // IMD's own storm symbols: a dot below 34 kt (62 km/h), an open two-arm symbol for 34 to 47 kt, a filled one from 48 kt (89 km/h); drawn in the category colour and turning
+    const col=cc(catOf(c.near)),strong=V>=62,filled=V>=89;
+    xT.save();xT.translate(sxp,syp);xT.rotate(-spin);
+    if(strong){const N=18,T=1.9,arm=[];for(let i=0;i<=N;i++){const f=i/N,th=-f*T,rad=r*(.5+.7*f),hw=r*.17*(1-f)+r*.02;arm.push([th,rad+hw,rad-hw])}
+      for(let k=0;k<2;k++){xT.rotate(Math.PI);xT.beginPath();
+        arm.forEach(([th,ro],i)=>{const x=ro*Math.cos(th),y=ro*Math.sin(th);i?xT.lineTo(x,y):xT.moveTo(x,y)});
+        for(let i=arm.length-1;i>=0;i--){const [th,,ri]=arm[i];xT.lineTo(ri*Math.cos(th),ri*Math.sin(th))}
+        xT.closePath();xT.fillStyle=col;xT.fill()}}
+    xT.restore();
+    xT.beginPath();xT.arc(sxp,syp,r*.5,0,7);
+    if(filled||!strong){xT.fillStyle=col;xT.fill()}else{xT.fillStyle=MC.halo;xT.fill();xT.lineWidth=r*.16;xT.strokeStyle=col;xT.stroke()}
+    xT.fillStyle=filled||!strong?MC.halo:col;xT.beginPath();xT.arc(sxp,syp,r*.14,0,7);xT.fill();
     xT.strokeStyle=MC.ring;xT.lineWidth=1;xT.setLineDash([2,5]);xT.beginPath();xT.arc(sxp,syp,100*sc()/111,0,7);xT.stroke();xT.setLineDash([]);
   }
   cursors();
@@ -756,7 +765,8 @@ function frame(ts){
   cam={cx:lerp(cam.cx,tc.cx,e),cy:lerp(cam.cy,tc.cy,e),sw:lerp(cam.sw,tc.sw,e),sh:lerp(cam.sh,tc.sh,e)};
   const key=cam.cx.toFixed(3)+cam.cy.toFixed(3)+sc().toFixed(2);
   if(key!==lastCam){drawBase();lastCam=key}
-  spin+=dt/(900-clamp(vmaxOf(P.near),40,120)*4);
+  spin+=dt/1000*lerp(2.5,8,clamp((vmaxOf(P.near)-30)/90,0,1));   // radians per second: about 0.4 turns a second for a depression, 1.3 for a severe cyclonic storm
+
   stepWind(dt);drawTop();
   if(visible)raf=requestAnimationFrame(frame);
 }
