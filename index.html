@@ -70,15 +70,7 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
   <p class="offi">Official warnings for the Maldives: <a href="https://www.meteorology.gov.mv/">Maldives Meteorological Service</a></p>
 </header>
 
-<section class="card" id="cpaCard">
-  <h2>When the storm reaches each atoll</h2>
-  <div class="seg dtabs" role="group" aria-label="Day" id="cpaTabs"></div>
-  <p class="dwind" id="cpaDay" hidden></p>
-  <p class="cdesc">IMD's track table: distance from the storm's centre to each atoll capital, and when, for the day selected.</p>
-  <div class="key"><span><i class="k1"></i>Storm centre within 100 km</span><span><i class="k2"></i>Within 200 km</span><span><i class="k3"></i>Closest point</span></div>
-  <div class="cpa" id="cpa"></div>
-  <button class="more" id="cpaMore" type="button" aria-controls="cpa" hidden></button>
-</section>
+
 
 
 <style>
@@ -92,6 +84,13 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
 .hud .big{font-size:20px;font-weight:600;line-height:1.25;white-space:nowrap}.hud .r .s{white-space:nowrap}
 @media(max-width:600px){.stage{height:min(72vh,560px)}.hud{left:12px;top:12px;right:12px}.hud .t,.hud .big{font-size:16px}}
 </style>
+<section class="grid2">
+  <div class="card">
+    <h2>Maldivian waters</h2>
+    <table><thead id="warnHead"><tr><th>Day</th><th>Wind, km/h</th><th>Sea</th></tr></thead><tbody id="warn"></tbody></table>
+  </div>
+</section>
+
 <section class="stage" id="stage" aria-label="Animated map of the storm track and wind around it">
   <canvas id="cBase"></canvas><canvas id="cWind"></canvas><canvas id="cTop"></canvas>
   <div class="hud">
@@ -186,13 +185,19 @@ tr:last-child td{border-bottom:0}
   </div>
 </section>
 
-<section class="grid2">
-  <div class="card">
-    <h2>Maldivian waters</h2>
-    <table><thead id="warnHead"><tr><th>Day</th><th>Wind, km/h</th><th>Sea</th></tr></thead><tbody id="warn"></tbody></table>
-    <div id="obs" hidden style="margin-top:24px"><h2>Measured at airports</h2><table><tbody id="obsRows"></tbody></table></div>
-  </div>
+<section class="card" id="cpaCard">
+  <h2>When the storm reaches each atoll</h2>
+  <div class="seg dtabs" role="group" aria-label="Day" id="cpaTabs"></div>
+  <p class="dwind" id="cpaDay" hidden></p>
+  <p class="cdesc">IMD's track table: distance from the storm's centre to each atoll capital, and when, for the day selected.</p>
+  <div class="key"><span><i class="k1"></i>Storm centre within 100 km</span><span><i class="k2"></i>Within 200 km</span><span><i class="k3"></i>Closest point</span></div>
+  <div class="cpa" id="cpa"></div>
+  <button class="more" id="cpaMore" type="button" aria-controls="cpa" hidden></button>
 </section>
+
+<section class="card" id="obs" hidden><h2>Measured at airports</h2><table><tbody id="obsRows"></tbody></table></section>
+
+
 
 <style>
 .gov{display:grid;gap:0}
@@ -360,7 +365,11 @@ function dayStat(a,s){const e=s+DAY,lo=Math.max(s,T0),hi=Math.min(e,TF);if(hi<lo
 function dayKeys(){
   const keys=new Set((D.maldives_wind_days||[]).map(x=>x.date));
   for(let s=dayStart(dayKey(T0));s<=TF;s+=DAY)if(ATOLLS.some(a=>dayStat(a,s).d<=200))keys.add(dayKey(s));
-  const out=[...keys].filter(k=>isFinite(dayStart(k))).sort();return out.length?out:[dayKey(T0)];
+  const out=[...keys].filter(k=>isFinite(dayStart(k))).sort();if(!out.length)return [dayKey(T0)];
+  // every day from today (or the track's start) to the last day with content, so the days before the storm are there to prepare
+  const first=Math.max(dayStart(dayKey(Date.now())),dayStart(dayKey(T0))),last=dayStart(out[out.length-1]),all=[];
+  for(let d=Math.min(first,last);d<=last;d+=DAY)all.push(dayKey(d));
+  return all;
 }
 // Chaikin corner cutting, two passes: removes the pixel stair-steps traced from IMD's picture without moving the outline more than about a pixel
 function smoothRing(pts){let a=pts;for(let k=0;k<2;k++){const o=[];for(let i=0;i<a.length;i++){const p=a[i],q=a[(i+1)%a.length];o.push([.75*p[0]+.25*q[0],.75*p[1]+.25*q[1]],[.25*p[0]+.75*q[0],.25*p[1]+.75*q[1]])}a=o}return a}
@@ -397,13 +406,14 @@ function cpaRender(){
   const mids=[25,50,75];
   const head=`<div class="r ax"><span class="lbl">Atoll</span><div style="position:relative;height:18px">${ax}</div><span class="lbl" style="text-align:right">Closest</span></div>`;
   const nNear0=rows.filter(r=>r.d<=200).length;
-  $('cpa').innerHTML=head+(nNear0?'':'<div class="say" style="padding:10px 0;grid-column:auto">No atoll is within 200 km of the storm centre on this day.</div>')+rows.map((r,i)=>{
-    const {a,w1,w2}=r,has=isFinite(r.d),far=!has||r.d>200,near=has?pos(r.t).near:null;
+  $('cpa').innerHTML=head+(nNear0?'':'<div class="say" style="padding:10px 0;grid-column:auto">The storm centre stays more than 200 km from every atoll on this day. Nearest atolls first.</div>')+rows.map((r,i)=>{
+    const {a,w1,w2}=r,has=isFinite(r.d),far=!has||(nNear0?r.d>200:i>=5),near=has?pos(r.t).near:null;   // on a day with no close pass, keep the five nearest in view
     const blk=(w,c)=>w.map(([x,y])=>`<b class="${c}" style="left:${pc(x).toFixed(2)}%;width:${Math.max(.6,pc(y)-pc(x)).toFixed(2)}%;transition-delay:${i*15}ms"></b>`).join('');
     let say;
     if(!has)say='The IMD track does not cover this day.';
     else if(w1.length)say=`Within 100 km ${span(w1[0][0],w1[w1.length-1][1],e)}. Closest ${Math.round(r.d)} km around ${hd(r.t,e)}.`;
     else if(w2.length)say=`Within 200 km ${span(w2[0][0],w2[w2.length-1][1],e)}. Closest ${Math.round(r.d)} km around ${hd(r.t,e)}.`;
+    else if(e-r.t<1800e3)say=`Storm centre still approaching: about ${Math.round(r.d/10)*10} km away by midnight.`;   // closest at the day's end means it is still coming
     else say=`Storm centre stays more than 200 km away. Closest ${Math.round(r.d)} km around ${hd(r.t,e)}.`;
     const bl=bandLine(a);
     return `<div class="r row${far?' far':''}" tabindex="0" role="button" data-t="${has?r.t:''}" aria-label="${esc(a.atoll)}. ${esc(say)} Show on map"><div class="nm">${esc(a.atoll)}<div>${esc(a.isle)}</div></div>
@@ -415,7 +425,7 @@ function cpaRender(){
   else if(!CPAIO){CPAIO=true;const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){requestAnimationFrame(show);io.disconnect()}},{threshold:.1});io.observe(box)}
   CURS=[...box.querySelectorAll('.cur')];cursors();
   const nFar=box.querySelectorAll('.row.far').length,btn=$('cpaMore');
-  const fold=()=>{box.classList.toggle('fold',!CPAOPEN);btn.setAttribute('aria-expanded',CPAOPEN);btn.textContent=CPAOPEN?'Show fewer':`Show ${nFar} more ${nFar===1?'atoll':'atolls'}, each more than 200 km away`};
+  const fold=()=>{box.classList.toggle('fold',!CPAOPEN);btn.setAttribute('aria-expanded',CPAOPEN);btn.textContent=CPAOPEN?'Show fewer':`Show ${nFar} more ${nFar===1?'atoll':'atolls'}${nNear0?', each more than 200 km away':''}`};
   btn.hidden=!nFar;if(btn.hidden)box.classList.remove('fold');else{fold();btn.onclick=()=>{CPAOPEN=!CPAOPEN;fold();if(!CPAOPEN)btn.scrollIntoView({block:'nearest'})}}
   box.querySelectorAll('.row').forEach(r=>{const go=()=>{if(!r.dataset.t)return;jump(+r.dataset.t);stage.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'})};
     r.addEventListener('click',go);r.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
@@ -423,9 +433,10 @@ function cpaRender(){
 function cursors(){const x=((cur-TA)/(TB-TA)*100),v=cur>TB||cur<TA?'0':'.3';for(const l of CURS){l.style.left=x.toFixed(2)+'%';l.style.opacity=v}
   if(GCUR){const gx=(cur-GT0)/(GT1-GT0)*100;GCUR.style.left=gx.toFixed(2)+'%';GCUR.style.opacity=gx<0||gx>100?'0':''}}
 function warnings(){
-  const cut=x=>String(x||'').replace(/\s*\((?:i{1,3}|iv|vi{0,3}|ix|x)\)(?:\s.*)?$/,'').replace(/[\s•]+$/,'');
-  const mt=D.maldives_text&&{wind:cut(D.maldives_text.wind),sea:cut(D.maldives_text.sea),fishermen:cut(D.maldives_text.fishermen)};
-  if(mt&&(mt.wind||mt.sea)){$('warnHead').hidden=true;$('warn').innerHTML=[['Wind',mt.wind],['Sea',mt.sea],['Fishing',mt.fishermen]].filter(r=>r[1]).map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td colspan="2">${esc(r[1])}</td></tr>`).join('')}
+  const RN=/\s*\((?:i{1,3}|iv|vi{0,3}|ix|x)\)\s*/,cut=x=>String(x||'').split(RN)[0].replace(/\s*Action Suggested[\s\S]*$/i,'').replace(/[\s•:]+$/,'');
+  const seaRaw=D.maldives_text?String(D.maldives_text.sea||''):'',sm=seaRaw.match(/Storm Surge Warning:\s*([\s\S]+?)(?:\s*\((?:v|vi{0,3})\)|$)/i);
+  const mt=D.maldives_text&&{wind:cut(D.maldives_text.wind),sea:cut(seaRaw),surge:sm?sm[1].replace(/[\s•:]+$/,''):'',fishermen:cut(D.maldives_text.fishermen)};
+  if(mt&&(mt.wind||mt.sea)){$('warnHead').hidden=true;$('warn').innerHTML=[['Wind',mt.wind],['Sea',mt.sea],['Surge',mt.surge],['Fishing',mt.fishermen]].filter(r=>r[1]).map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td colspan="2">${esc(r[1])}</td></tr>`).join('')}
   else{$('warnHead').hidden=false;$('warn').innerHTML=(D.warnings||[]).map(w=>{const d=mv(Date.parse(w[0]+'T12:00+05:00'));
     return `<tr><td style="white-space:nowrap">${WD[d.getUTCDay()]} ${d.getUTCDate()}</td><td>${w[1]?esc(w[1]):'<span class="sub">Not given</span>'}</td><td>${esc(w[2])}</td></tr>`}).join('')}
   const ST={VRMM:'Malé',VRMH:'Hanimaadhoo',VRMK:'Kadhdhoo',VRMT:'Kaadedhdhoo',VRMG:'Gan'};
