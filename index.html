@@ -131,11 +131,11 @@ input[type=range]{width:100%;min-height:32px;margin:0;accent-color:var(--ink)}
   <div class="legend" id="legend"></div>
 </section>
 
-<section class="card" id="bandCard" hidden>
-  <h2>Atolls in IMD's wind areas</h2>
-  <p class="cdesc" id="bandNote"></p>
+<details class="card off" id="bandCard" hidden>
+  <summary><div><h2>Islands in IMD's wind areas</h2><small>Which atolls, islands and resorts fall in each area</small></div><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+  <p class="cdesc" id="bandNote" style="margin-top:12px"></p>
   <div id="bandList"></div>
-</section>
+</details>
 <style>
 #bandList .bg{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--border)}
 #bandList .bg:first-child{border-top:0}
