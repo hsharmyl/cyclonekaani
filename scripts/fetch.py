@@ -1224,6 +1224,16 @@ def main() -> int:
         data.update(b)
     except Exception as e:  # keep last good bulletin
         errors["imd"] = repr(e)
+    # hand-entered IMD update (e.g. from IMD's tweet) used only until a PDF with that number or later is read
+    MANUAL = OUT.parent / "manual.json"
+    try:
+        man = json.loads(MANUAL.read_text()) if MANUAL.exists() else None
+    except ValueError:
+        man = None
+    if man and int(man.get("bulletin") or 0) > int((data.get("system") or {}).get("bulletin") or 0):
+        data["manual"] = man
+    else:
+        data.pop("manual", None)
     if (data.get("imd_bands") or {}).get("bulletin") != (data.get("system") or {}).get("bulletin"):
         data.pop("imd_bands", None)                # never show a band picture from another bulletin
 

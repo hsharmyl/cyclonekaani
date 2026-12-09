@@ -354,7 +354,7 @@ function load(d){
    const hasCross=!!(D.system&&D.system.crossing);   // the time of day is left to IMD's own crossing line, which can differ from its table
    const where=atEnd?`is still approaching ${top.isle} (${top.atoll}) at the end of IMD's forecast`:top.cpa.d<25?`passes over or very near ${top.isle} (${top.atoll}) on ${day}${hasCross?'':', '+part}`:`passes about ${r10(top.cpa.d)}\u00a0km from ${top.isle} (${top.atoll}) on ${day}${hasCross?'':', '+part}`;
    const ct=crossText();
-   LEDE=ct?`IMD bulletin No. ${d.system.bulletin}: ${ct}`:`IMD bulletin No. ${d.system.bulletin}: the storm centre ${where}. Its closest point to Malé is about ${r10(male.cpa.d)}\u00a0km.`;
+   LEDE=ct?`IMD bulletin No. ${BNO()}: ${ct}`:`IMD bulletin No. ${d.system.bulletin}: the storm centre ${where}. Its closest point to Malé is about ${r10(male.cpa.d)}\u00a0km.`;
    if(ledeOK)$('lede').textContent=LEDE}
   fresh();
   try{bandCard()}catch(e){$('bandCard').hidden=true}
@@ -366,7 +366,7 @@ function load(d){
   slider.value=Math.round((cur-T0)/(TE-T0)*1000);aria();
 }
 function fresh(){
-  const el=$('fresh');if(!D||!ledeOK)return;const iss=D.system.issued?parseT(D.system.issued):NaN,nx=D.system.next?parseT(D.system.next):NaN,now=Date.now(),parts=[];
+  const el=$('fresh');if(!D||!ledeOK)return;const S=MAN()||D.system,iss=S.issued?parseT(S.issued):NaN,nx=S.next?parseT(S.next):NaN,now=Date.now(),parts=[];
   if(isFinite(iss))parts.push(`Issued ${fmtS(iss)} Maldives time`);
   if(isFinite(nx)&&nx>now){const same=mv(nx).getUTCDate()===mv(now).getUTCDate();parts.push(`IMD's next bulletin is scheduled for ${same?'':WD[mv(nx).getUTCDay()]+' '}${p2(mv(nx).getUTCHours())}:${p2(mv(nx).getUTCMinutes())}`)}
   el.textContent=parts.length?parts.join(' · ')+'.':'';
@@ -375,8 +375,10 @@ function fresh(){
 // IMD's headline crossing statement; IMD writes India time, so noon and midnight are shown in Maldives time
 // IMD's headline crossing statement as the page's lead sentence; IMD writes India time, so noon and midnight are shown in Maldives time.
 // The atoll list is the atolls whose capital lies in IMD's latitude band (IMD's text names only the latitudes).
+function MAN(){const m=D&&D.manual,s=D&&D.system;return m&&s&&+m.bulletin>+s.bulletin?m:null}
+function BNO(){const m=MAN();return m?m.bulletin:D.system.bulletin}
 function crossText(){
-  const c=D&&D.system&&D.system.crossing;
+  const c=(MAN()&&MAN().crossing)||(D&&D.system&&D.system.crossing);
   if(!c||!c.date||!c.when||!Array.isArray(c.lat)||c.lat.length!==2)return null;
   const day=Date.parse(c.date+'T23:59+05:00');if(!isFinite(day)||day<Date.now())return null;
   let w=c.when,conv=false;
@@ -384,7 +386,7 @@ function crossText(){
   const x=mv(Date.parse(c.date+'T12:00+05:00')),ns=v=>v.toFixed(1)+'°N';
   const lo=Math.min(...c.lat),hi=Math.max(...c.lat),inb=ATOLLS.filter(a=>a.lat>=lo&&a.lat<=hi).sort((p,q)=>p.lat-q.lat).map(a=>a.atoll);
   const nm=D.system.name?'Cyclone '+D.system.name.charAt(0)+D.system.name.slice(1).toLowerCase():'The storm';
-  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''} on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}.`;
+  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''} on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
 }
 function crossing(){$('cross').hidden=true}
 setInterval(()=>{fresh();notices();if(D&&TR&&!CPAPICK&&CPADAY!==dayKey(Date.now()))try{table()}catch(e){}},60e3);
