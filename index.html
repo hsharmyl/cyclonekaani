@@ -410,7 +410,7 @@ function crossText(){
   const x=mv(Date.parse(c.date+'T12:00+05:00')),ns=v=>v.toFixed(1)+'°N';
   const lo=Math.min(...c.lat),hi=Math.max(...c.lat),inb=ATOLLS.filter(a=>a.lat>=lo&&a.lat<=hi).sort((p,q)=>p.lat-q.lat).map(a=>a.atoll);
   const nm=D.system.name?'Cyclone '+D.system.name.charAt(0)+D.system.name.slice(1).toLowerCase():'The storm';
-  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''} on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
+  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''}${c.near?`, ${c.near}`:''}, on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
 }
 function crossing(){$('cross').hidden=true}
 setInterval(()=>{fresh();notices();if(D&&TR&&!CPAPICK&&CPADAY!==dayKey(Date.now()))try{table()}catch(e){}},60e3);

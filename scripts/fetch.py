@@ -224,17 +224,19 @@ def parse_bulletin(text: str) -> dict:
     # IMD's headline crossing statement, e.g. "across Maldives between latitude 2.0°N and 3.5°N during morning to noon of 11th December"
     crossing = None
     flat = re.sub(r"\s+", " ", text)
-    cm = re.search(r"\b(?:a?cross(?:ing)?)\s+(?:the\s+)?Maldives\s+between\s+(?:latitudes?\s+)?([\d.]+)\s*°?\s*N\s*(?:and|&|to|-)\s*([\d.]+)\s*°?\s*N\s*,?\s+(?:during|in|on|by)\s+(?:the\s+)?(.{3,60}?)\s+(?:of|on)\s+(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)",
+    cm = re.search(r"\b(?:a?cross(?:ing)?)\s+(?:the\s+)?Maldives\s+between\s+(?:latitudes?\s+)?([\d.]+)\s*°?\s*N\s*(?:and|&|to|-)\s*([\d.]+)\s*°?\s*N\s*(?:,\s*([^,]{3,60}?))?\s*,?\s+(?:during|in|on|by)\s+(?:the\s+)?(.{3,60}?)\s+(?:of|on)\s+(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)",
                    flat, re.I)
     if not cm:
         i = flat.lower().find("maldives between")
         print("crossing not parsed:", flat[max(0, i - 200):i + 300] if i >= 0 else "no 'Maldives between' in text")
-    if cm and MON.get(cm.group(5)[:3].lower()) and issued:
+    if cm and MON.get(cm.group(6)[:3].lower()) and issued:
         base = datetime.fromisoformat(issued)
-        mon = MON[cm.group(5)[:3].lower()]
+        mon = MON[cm.group(6)[:3].lower()]
         try:
-            day = datetime(base.year + (1 if mon < base.month else 0), mon, int(cm.group(4))).date().isoformat()
-            crossing = {"lat": [float(cm.group(1)), float(cm.group(2))], "when": cm.group(3).strip().lower(), "date": day}
+            day = datetime(base.year + (1 if mon < base.month else 0), mon, int(cm.group(5))).date().isoformat()
+            crossing = {"lat": [float(cm.group(1)), float(cm.group(2))], "when": cm.group(4).strip().lower(), "date": day}
+            if cm.group(3):   # e.g. "close to north of Kadhdhoo"
+                crossing["near"] = cm.group(3).strip()
         except ValueError:
             crossing = None
     return {"system": {"id": sysid, "name": nm.group(1) if nm else None, "bulletin": no, "issued": issued, "next": nxt,
