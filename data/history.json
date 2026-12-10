@@ -152,6 +152,15 @@
    "g": 125,
    "cat": "Severe cyclonic storm",
    "obs": true
+  },
+  {
+   "t": "2026-12-10T17:30:00+05:30",
+   "lat": 1.7,
+   "lon": 74.5,
+   "w": "110-120",
+   "g": 130,
+   "cat": "Severe cyclonic storm",
+   "obs": true
   }
  ]
 }
