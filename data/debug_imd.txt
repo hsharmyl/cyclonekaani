@@ -1,4 +1,4 @@
-status 200 bytes 38817
+status 200 bytes 39016
 /Forecast/marquee_data/ विज्ञप्ति 08.12.2026_1796718711.pdf
 /Forecast/marquee_data/ विज्ञप्ति 10.12.2026.pdf
 /Forecast/marquee_data/ विज्ञप्ति 30.11.26.pdf
@@ -6,6 +6,7 @@ status 200 bytes 38817
 /Forecast/marquee_data/Press Release 10-12-2026.pdf
 /Forecast/marquee_data/Press release 17.10 egovernence.pdf
 /Forecast/marquee_data/Press_release_LRF_DJF_2026-27.pdf
+/Forecast/marquee_data/extended1.pdf
 /imd_latest/contents/pdf/FD2022POEMBOOK.pdf
 /imd_latest/contents/pdf/FD2022POSTERBOOK.pdf
 /imd_latest/contents/pdf/IMDposoco.pdf
