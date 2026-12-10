@@ -1,6 +1,7 @@
-status 200 bytes 39435
+status 200 bytes 39582
 /Forecast/marquee_data/ विज्ञप्ति 08.12.2026_1796718711.pdf
 /Forecast/marquee_data/ विज्ञप्ति 09.12.2026.pdf
+/Forecast/marquee_data/ विज्ञप्ति 10.12.2026.pdf
 /Forecast/marquee_data/ विज्ञप्ति 30.11.26.pdf
 /Forecast/marquee_data/22. National Bulletin No 22-10Dec2026_0830IST.pdf
 /Forecast/marquee_data/ERF 03.12.26.pdf
