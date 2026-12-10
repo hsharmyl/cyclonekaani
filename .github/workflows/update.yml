@@ -23,6 +23,15 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python scripts/fetch.py
+      - name: Snapshot the site for a new bulletin
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          if python scripts/snapshot.py --check; then
+            pip install playwright
+            python -m playwright install --with-deps chromium
+            python scripts/snapshot.py
+          fi
       - name: Commit if changed
         run: |
           git config user.name "cyclone-bot"

@@ -424,11 +424,19 @@ function crossText(){
   const x=mv(Date.parse(c.date+'T12:00+05:00')),ns=v=>v.toFixed(1)+'°N';
   const lo=Math.min(...c.lat),hi=Math.max(...c.lat),inb=ATOLLS.filter(a=>a.lat>=lo&&a.lat<=hi).sort((p,q)=>p.lat-q.lat).map(a=>a.atoll);
   const nm=D.system.name?'Cyclone '+D.system.name.charAt(0)+D.system.name.slice(1).toLowerCase():'The storm';
-  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''}${c.near?`, ${c.near}`:''}, on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
+  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''}${c.near?`, ${c.near}`:''}, on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':''}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
 }
 function crossing(){$('cross').hidden=true}
 /* headline block built only from IMD's crossing line and track table; falls back to the plain lede when either is missing */
 const ISLE_ATOLL={Kadhdhoo:'Laamu'};
+/* the island IMD names in its crossing sentence ("close to Kadhdhoo"), with its position from the island list */
+function imdPlace(){
+  const c=(MAN()&&MAN().crossing)||(D&&D.system&&D.system.crossing);if(!c||!c.near)return null;
+  const m=c.near.match(/([A-Z][A-Za-z'é]+)\s*$/);if(!m)return null;const n=m[1];
+  let hit=null;if(ISL)for(const [x,at,la,lo] of ISL.inhabited||[])if(x===n){hit={n,at,lat:la,lon:lo};break}
+  if(!hit){const a=ATOLLS.find(a=>a.isle===n);if(a)hit={n,at:a.atoll,lat:a.lat,lon:a.lon}}
+  return hit?{...hit,near:c.near}:null}
+const kmBetween=(a,b,c,d)=>Math.hypot((d-b)*111.32*Math.cos((a+c)/2*Math.PI/180),(c-a)*110.57);
 function brief(){
   const c=(MAN()&&MAN().crossing)||(D.system&&D.system.crossing),ct=crossText();
   if(!c||!ct){$('brief').hidden=true;$('lede').hidden=false;return}
@@ -441,7 +449,7 @@ function brief(){
   const tp=(D.track||[]).filter(p=>!p.obs&&mv(Date.parse(p.t)).toISOString().slice(0,10)===c.date).sort((p,q)=>Date.parse(p.t)-Date.parse(q.t))[0];
   const wind=tp&&tp.w?`${tp.cat?tp.cat.charAt(0).toUpperCase()+tp.cat.slice(1).toLowerCase()+', ':''}${String(tp.w).replace('-',' to ')} km/h${tp.g?', gusts '+tp.g+' km/h':''}. `:'';
   $('bK').textContent=`IMD forecast, bulletin No. ${BNO()}`;
-  $('bH').textContent=`${head}, ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}`;$('bT').hidden=true;
+  $('bH').textContent=`${head}, ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':''}`;$('bT').hidden=true;
   $('bB').innerHTML=`<span>Crossing band ${ns(lo)} to ${ns(hi)}</span><em>${inb.length?`<b>${inb.map(esc).join(', ')}</b>`:''}${wind?`<i>${esc(wind.trim())}</i>`:''}</em>`;
   $('bD').hidden=true;
   $('brief').hidden=false;$('lede').hidden=true;
@@ -466,8 +474,8 @@ function dayKeys(){
   const keys=new Set((D.maldives_wind_days||[]).map(x=>x.date));
   for(let s=dayStart(dayKey(T0));s<=TF;s+=DAY)if(ATOLLS.some(a=>dayStat(a,s).d<=200))keys.add(dayKey(s));
   const out=[...keys].filter(k=>isFinite(dayStart(k))).sort();if(!out.length)return [dayKey(T0)];
-  // every day from today (or the track's start) to the last day with content, so the days before the storm are there to prepare
-  const first=Math.max(dayStart(dayKey(Date.now())),dayStart(dayKey(T0))),last=dayStart(out[out.length-1]),all=[];
+  // every day from today (or the track's start) to the last day of IMD's forecast track, so the days before the storm are there to prepare
+  const first=Math.max(dayStart(dayKey(Date.now())),dayStart(dayKey(T0))),last=Math.max(dayStart(out[out.length-1]),isFinite(dayStart(lastDay()))?dayStart(lastDay()):0),all=[];
   for(let d=Math.min(first,last);d<=last;d+=DAY)all.push(dayKey(d));
   return all;
 }
@@ -542,11 +550,13 @@ function cpaRender(){
   const mids=[25,50,75];
   const head=`<div class="r ax"><span class="lbl">Atoll</span><div style="position:relative;height:18px">${ax}</div><span class="lbl" style="text-align:right">Closest</span></div>`;
   const nNear0=rows.filter(r=>r.d<=200).length;
+  if(s>TF){const x=mv(TF);$('cpa').innerHTML=`<div class="say" style="padding:10px 0;grid-column:auto">IMD's forecast track ends on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, so there is no IMD position for this day yet.</div>`;$('cpaMore').hidden=true;return}
   $('cpa').innerHTML=head+(nNear0?'':'<div class="say" style="padding:10px 0;grid-column:auto">The storm centre stays more than 200 km from every atoll on this day. Nearest atolls first.</div>')+rows.map((r,i)=>{
     const {a,w1,w2}=r,has=isFinite(r.d),far=!has||(nNear0?r.d>200:i>=5),near=has?pos(r.t).near:null;   // on a day with no close pass, keep the five nearest in view
     const blk=(w,c)=>w.map(([x,y])=>`<b class="${c}" style="left:${pc(x).toFixed(2)}%;width:${Math.max(.6,pc(y)-pc(x)).toFixed(2)}%;transition-delay:${i*15}ms"></b>`).join('');
     let say;
     if(!has)say='The IMD track does not cover this day.';
+    else if(w1.length&&r.d<=10){const ip=imdPlace(),two=ip&&ip.at===a.atoll&&ip.n!==a.isle&&kmBetween(ip.lat,ip.lon,a.lat,a.lon)<=10;say=`Storm centre passes over or very near ${a.isle}${two?' and '+ip.n:''} around ${hd(r.t,e)}. Within 100 km ${span(w1[0][0],w1[w1.length-1][1],e)}.`}
     else if(w1.length)say=`Within 100 km ${span(w1[0][0],w1[w1.length-1][1],e)}. Closest ${Math.round(r.d)} km around ${hd(r.t,e)}.`;
     else if(w2.length)say=`Within 200 km ${span(w2[0][0],w2[w2.length-1][1],e)}. Closest ${Math.round(r.d)} km around ${hd(r.t,e)}.`;
     else if(e-r.t<1800e3)say=`Storm centre still approaching: about ${Math.round(r.d/10)*10} km away by midnight.`;   // closest at the day's end means it is still coming
@@ -610,7 +620,9 @@ const MXV={
 const GB=[[75,.95],[50,.75],[25,.55],[10,.36],[2,.2]],HATCH='repeating-linear-gradient(135deg,var(--fill-2) 0 2px,transparent 2px 5px)',gBand=v=>{for(const [lo,o] of GB)if(v>=lo)return o;return 0};
 let GCUR=null,GT0=0,GT1=1;
 /* model tables stop on the last day of IMD's forecast track (Maldives date); nothing past it is shown */
-function lastDay(){const tr=(D.track||[]).map(p=>Date.parse(p.t)).filter(isFinite);return tr.length?mv(Math.max(...tr)).toISOString().slice(0,10):'9999'}
+/* day tabs and model tables run to this day (Maldives date), as Hussain asked: no further, and not shorter */
+const SHOW_TO='2026-12-14';
+function lastDay(){return SHOW_TO}
 function galeChart(){
   const g=D.gale_chance,step=(g.block_h||3)*H,ld=lastDay(),ts=g.times.map(t=>Date.parse(t+'+05:00')),n=Math.max(1,ts.filter(t=>mv(t).toISOString().slice(0,10)<=ld).length);ts.length=n;GT0=ts[0];GT1=ts[ts.length-1]+step;
   const days=[];ts.forEach((t,i)=>{const k=mv(t).toISOString().slice(0,10);if(!days.length||days[days.length-1].k!==k)days.push({k,t,idx:[]});days[days.length-1].idx.push(i)});
@@ -847,6 +859,11 @@ function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
   if($('hW').dataset.v!==wv){$('hW').dataset.v=wv;$('hW').innerHTML=wv?`${esc(wv)}<small>km/h</small>`:''}
   setText('hS',live?`${catOf(c.near)[1]}, gusts ${c.near.g} km/h${cur<=OBS?'':', forecast'}`:'Beyond the IMD forecast, model winds only');
   setText('hN',live?Math.round(near.d)+' km':'');setText('hNs',live?'to '+near.a.isle:'');
+  /* IMD's named crossing place: a ring and IMD's own words, so the headline and the map point at the same spot */
+  const ip=imdPlace();
+  if(ip&&sc()>=30){const x=X(ip.lon),y=Y(ip.lat);
+    if(x>-20&&x<W+20&&y>HUDH&&y<Hh+20){xT.strokeStyle=MC.labHot;xT.lineWidth=1.5;xT.beginPath();xT.arc(x,y,9,0,7);xT.stroke();
+      put(`IMD: crossing ${ip.near}`,[[x+14,y,'start'],[x-14,y,'end'],[x,y-20,'center'],[x,y+20,'center'],[x+14,y-18,'start'],[x+14,y+18,'start'],[x-14,y-18,'end'],[x-14,y+18,'end']],{fs:11,wt:600,col:MC.labHot})}}
   drawIslands(isl);
 }
 
@@ -879,7 +896,7 @@ fetch('data/islands.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isAr
 // islands appear once the map is zoomed in far enough to tell them apart; dot colour is the IMD area the island falls in
 // important islands (atoll capitals, Hulhumalé, Villimalé, islands with airports) are named from the default view;
 // every inhabited island gets a dot and a name as the map zooms in, resorts after that
-const KEYI=new Set(ATOLLS.map(a=>a.isle+'|'+a.atoll).concat(['Hulhumalé|Kaafu','Villimalé|Kaafu','Hanimaadhoo|Haa Dhaalu','Dharavandhoo|Baa','Maamigili|Alif Dhaal','Thimarafushi|Thaa','Gan|Laamu']));
+const KEYI=new Set(ATOLLS.map(a=>a.isle+'|'+a.atoll).concat(['Hulhumalé|Kaafu','Villimalé|Kaafu','Hanimaadhoo|Haa Dhaalu','Dharavandhoo|Baa','Maamigili|Alif Dhaal','Thimarafushi|Thaa','Gan|Laamu','Kadhdhoo|Laamu','Gan|Seenu','Kooddoo|Gaafu Alif','Kaadedhdhoo|Gaafu Dhaalu']));
 function islandItems(){
   const s=sc(),all=s>=110,mid=s>=64,items=[];if(!ISL||s<40)return items;
   /* IMD area of each island; the highest area id on the map is the inner, strongest one */
