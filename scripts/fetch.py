@@ -400,7 +400,11 @@ def _band_colours(im):
     green = (g > 160) & (g - r > 55) & (g - b > 15) & (b < 170)
     blue = (b > 180) & (b - g > 30) & (r < 150) & (g < 170) & (r > 95)
     grey = (g > 160) & (g < 192) & (r > 130) & (r < 172) & (b > 172) & (b < 200) & (b - g < 22) & (g - r < 40)
-    yellow = (r > 190) & (g > 170) & (b < 140) & (r - b > 80) & (g - b > 60)   # not seen yet: unverified
+    # IMD's translucent yellow (118+ km/h) sits on top of the green, so it reads yellow-green, about (140, 200, 104):
+    # first seen in bulletin 21. Pure legend yellow (248, 248, 0) is kept too.
+    yellow = ((r > 115) & (r < 175) & (g > 185) & (b > 70) & (b < 125) & (g - b > 70) & (r - b > 15)) | \
+             ((r > 190) & (g > 170) & (b < 140) & (r - b > 80) & (g - b > 60))
+    green = green & ~yellow
     # label boxes (white, navy border and text) give blue and grey edge pixels: leave them out
     label = _dilate((r > 235) & (g > 235) & (b > 235), 4)
     return {0: grey & ~label, 1: blue & ~label, 2: green & ~label, 3: yellow & ~label}
@@ -414,9 +418,9 @@ def _band_masks(im):
     masks, acc = {}, None
     for k in (3, 2, 1, 0):
         acc = raw[k] if acc is None else (acc | raw[k])
-        if raw[k].sum() < 0.002 * H * W:      # too few pixels of this colour: band not in the picture
+        if raw[k].sum() < (0.0005 if k == 3 else 0.002) * H * W:   # too few pixels: band not in the picture (the 118+ core is small)
             continue
-        masks[k] = _largest(_fill_holes(_close(acc, 4)))
+        masks[k] = _largest(_fill_holes(_close(acc, max(4, round(W / 160)))))   # wide enough to bridge the black track and storm symbols
     return masks
 
 
@@ -429,7 +433,7 @@ def _check_masks(masks, H, W):
     for k in ids:
         m, second = masks[k]
         area = m.sum() / (H * W)
-        if not 0.003 <= area <= 0.6:
+        if not (0.0008 if k == 3 else 0.003) <= area <= 0.6:
             raise BandsError(f"band {k} area {area:.3f} of the map is not sane")
         if second > 0.1:
             raise BandsError(f"band {k} is not one area (second piece {second:.2f} of the largest)")
