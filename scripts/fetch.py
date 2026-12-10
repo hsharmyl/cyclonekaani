@@ -224,19 +224,21 @@ def parse_bulletin(text: str) -> dict:
     # IMD's headline crossing statement, e.g. "across Maldives between latitude 2.0°N and 3.5°N during morning to noon of 11th December"
     crossing = None
     flat = re.sub(r"\s+", " ", text)
-    cm = re.search(r"\b(?:a?cross(?:ing)?)\s+(?:the\s+)?Maldives\s+between\s+(?:latitudes?\s+)?([\d.]+)\s*°?\s*N\s*(?:and|&|to|-)\s*([\d.]+)\s*°?\s*N\s*(?:,\s*([^,]{3,60}?))?\s*,?\s+(?:during|in|on|by)\s+(?:the\s+)?(.{3,60}?)\s+(?:of|on)\s+(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)",
+    cm = re.search(r"\b(a?cross(?:ing|ed)?)\s+(?:the\s+)?Maldives\s+between\s+(?:latitudes?\s+)?([\d.]+)\s*°?\s*N\s*(?:and|&|to|-)\s*([\d.]+)\s*°?\s*N\s*(?:,\s*([^,]{3,60}?))?\s*,?\s+(?:during|in|on|by)\s+(?:the\s+)?(.{3,60}?)\s+(?:of|on)\s+(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)",
                    flat, re.I)
     if not cm:
         i = flat.lower().find("maldives between")
         print("crossing not parsed:", flat[max(0, i - 200):i + 300] if i >= 0 else "no 'Maldives between' in text")
-    if cm and MON.get(cm.group(6)[:3].lower()) and issued:
+    if cm and MON.get(cm.group(7)[:3].lower()) and issued:
         base = datetime.fromisoformat(issued)
-        mon = MON[cm.group(6)[:3].lower()]
+        mon = MON[cm.group(7)[:3].lower()]
         try:
-            day = datetime(base.year + (1 if mon < base.month else 0), mon, int(cm.group(5))).date().isoformat()
-            crossing = {"lat": [float(cm.group(1)), float(cm.group(2))], "when": cm.group(4).strip().lower(), "date": day}
-            if cm.group(3):   # e.g. "close to north of Kadhdhoo"
-                crossing["near"] = cm.group(3).strip()
+            day = datetime(base.year + (1 if mon < base.month else 0), mon, int(cm.group(6))).date().isoformat()
+            crossing = {"lat": [float(cm.group(2)), float(cm.group(3))], "when": cm.group(5).strip().lower(), "date": day}
+            if cm.group(4):   # e.g. "close to north of Kadhdhoo"
+                crossing["near"] = cm.group(4).strip()
+            if cm.group(1).lower().endswith("ed"):
+                crossing["past"] = True
         except ValueError:
             crossing = None
     return {"system": {"id": sysid, "name": nm.group(1) if nm else None, "bulletin": no, "issued": issued, "next": nxt,
@@ -496,7 +498,11 @@ def _zone_lines(im, axis, blocked):
                     cs.append(lo + (w * np.arange(hi - lo)).sum() / w.sum())
             if len(cs) >= 3:
                 med = float(np.median(cs))
-                if np.mean(np.abs(np.array(cs) - med) <= 1.0) >= 0.6:
+                # IMD's zone lines are mid grey over the sea; black dashed leader lines from the label boxes are not
+                xi = int(round(med))
+                run = np.sort(L[top[1]:top[2] + 1, max(xi - 1, 0):xi + 2].min(1))
+                dark = run[:max(1, len(run) // 3)].mean() < 300
+                if np.mean(np.abs(np.array(cs) - med) <= 1.0) >= 0.6 and not dark:
                     lines.append((med, top[1], top[2]))
             group = []
         group.append(c)

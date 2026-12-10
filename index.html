@@ -46,6 +46,14 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
 #cpa .ax,#gale .gh,#days{font-family:var(--mono);letter-spacing:.02em;font-size:11px;text-transform:uppercase}
 </style>
 <script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>.brief{grid-column:1/-1;margin-top:var(--s3);padding-top:var(--s5);border-top:1px solid var(--border)}.brief p{margin:0}
+.brief .bk{font:500 11px/1.3 var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.brief .bh{font:600 36px/1.08 var(--display);margin-top:var(--s3);color:var(--ink)}
+.brief .bt{font-size:17px;line-height:1.4;margin-top:var(--s2);color:var(--ink-2)}
+.brief .bb{margin-top:var(--s5);display:flex;flex-direction:column;gap:var(--s1)}.brief .bb span{font-size:12px;letter-spacing:.02em;color:var(--muted)}.brief .bb em{font-style:normal;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s4)}.brief .bb b{font:600 24px/1.15 var(--display);letter-spacing:.01em;color:var(--ink)}.brief .bb i{font:600 24px/1.15 var(--display);font-style:normal;letter-spacing:.01em;color:var(--ink-2)}
+.brief .bd{font-size:15px;line-height:1.5;margin-top:var(--s4);color:var(--ink-2)}
+.brief~.fresh{margin-top:var(--s5)}
+@media(max-width:600px){.brief .bh{font-size:28px}.brief .bt{font-size:16px}.brief .bb b,.brief .bb i{font-size:21px}}</style>
 </head>
 <body>
 <main class="wrap">
@@ -65,9 +73,15 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
   <h1>Cyclone Kaani</h1>
   <button class="tg" id="theme" type="button" aria-label="Switch colour theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   <p style="margin:0;color:var(--ink-2)" id="lede">IMD forecast track loading.</p>
+  <div class="brief" id="brief" hidden>
+    <p class="bk" id="bK"></p>
+    <p class="bh" id="bH"></p>
+    <p class="bt" id="bT"></p>
+    <p class="bb" id="bB"></p>
+    <p class="bd" id="bD"></p>
+  </div>
   <p style="margin:0;color:var(--ink)" id="cross" hidden></p>
-  <p class="fresh" id="fresh"></p>
-  <p class="offi">Official warnings for the Maldives: <a href="https://www.meteorology.gov.mv/">Maldives Meteorological Service</a></p>
+  <p class="fresh"><span id="fresh"></span> <span class="offi">Official warnings for the Maldives: <a href="https://www.meteorology.gov.mv/">Maldives Meteorological Service</a></span></p>
 </header>
 
 
@@ -379,7 +393,7 @@ function load(d){
    const where=atEnd?`is still approaching ${top.isle} (${top.atoll}) at the end of IMD's forecast`:top.cpa.d<25?`passes over or very near ${top.isle} (${top.atoll}) on ${day}${hasCross?'':', '+part}`:`passes about ${r10(top.cpa.d)}\u00a0km from ${top.isle} (${top.atoll}) on ${day}${hasCross?'':', '+part}`;
    const ct=crossText();
    LEDE=ct?`IMD bulletin No. ${BNO()}: ${ct}`:`IMD bulletin No. ${d.system.bulletin}: the storm centre ${where}. Its closest point to Malé is about ${r10(male.cpa.d)}\u00a0km.`;
-   if(ledeOK)$('lede').textContent=LEDE}
+   if(ledeOK)$('lede').textContent=LEDE;try{brief()}catch(e){$('brief').hidden=true;$('lede').hidden=false}}
   fresh();
   try{bandCard()}catch(e){$('bandCard').hidden=true}
   table();warnings();try{matrix()}catch(e){$('mxCard').hidden=true;console.error(e)}legend();days();tide();notices();
@@ -413,6 +427,25 @@ function crossText(){
   return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''}${c.near?`, ${c.near}`:''}, on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
 }
 function crossing(){$('cross').hidden=true}
+/* headline block built only from IMD's crossing line and track table; falls back to the plain lede when either is missing */
+const ISLE_ATOLL={Kadhdhoo:'Laamu'};
+function brief(){
+  const c=(MAN()&&MAN().crossing)||(D.system&&D.system.crossing),ct=crossText();
+  if(!c||!ct){$('brief').hidden=true;$('lede').hidden=false;return}
+  const lo=Math.min(...c.lat),hi=Math.max(...c.lat),inb=ATOLLS.filter(a=>a.lat>=lo&&a.lat<=hi).sort((p,q)=>p.lat-q.lat).map(a=>a.atoll),ns=v=>v.toFixed(1)+'°N';
+  let at=null;const m=c.near&&c.near.match(/([A-Z][A-Za-z'é]+)\s*$/);
+  if(m){const n=m[1];at=ISLE_ATOLL[n]||(ATOLLS.find(a=>a.isle===n)||{}).atoll||null;if(!at&&ISL)for(const [x,a] of ISL.inhabited||[])if(x===n){at=a;break}}
+  const vb=c.past?'Crossed':'Crosses',head=c.near?`${vb} ${c.near.replace(/^(?:passing |the )/i,'')}${at?` (${at})`:''}`:`${vb} the Maldives between ${ns(lo)} and ${ns(hi)}`;
+  const x=mv(Date.parse(c.date+'T12:00+05:00'));let w=c.when,conv=false;
+  w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});
+  const tp=(D.track||[]).filter(p=>!p.obs&&mv(Date.parse(p.t)).toISOString().slice(0,10)===c.date).sort((p,q)=>Date.parse(p.t)-Date.parse(q.t))[0];
+  const wind=tp&&tp.w?`${tp.cat?tp.cat.charAt(0).toUpperCase()+tp.cat.slice(1).toLowerCase()+', ':''}${String(tp.w).replace('-',' to ')} km/h${tp.g?', gusts '+tp.g+' km/h':''}. `:'';
+  $('bK').textContent=`IMD forecast, bulletin No. ${BNO()}`;
+  $('bH').textContent=`${head}, ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':' (India time)'}`;$('bT').hidden=true;
+  $('bB').innerHTML=`<span>Crossing band ${ns(lo)} to ${ns(hi)}</span><em>${inb.length?`<b>${inb.map(esc).join(', ')}</b>`:''}${wind?`<i>${esc(wind.trim())}</i>`:''}</em>`;
+  $('bD').hidden=true;
+  $('brief').hidden=false;$('lede').hidden=true;
+}
 setInterval(()=>{fresh();notices();if(D&&TR&&!CPAPICK&&CPADAY!==dayKey(Date.now()))try{table()}catch(e){}},60e3);
 function days(){const el=$('days'),nd=(TE-T0)/(24*H),room=(el.clientWidth||600)/nd,short=room<64,step=room<30?2:1;const out=[];let i=0;for(let t=Math.ceil((T0+MV)/(24*H))*24*H-MV;t<=TE;t+=24*H,i++){if(i%step)continue;const pc=(t-T0)/(TE-T0)*100;out.push(`<span style="left:${pc.toFixed(2)}%">${short?'':WD[mv(t).getUTCDay()]+' '}${mv(t).getUTCDate()}</span>`)}el.innerHTML=out.join('')}
 function legend(){const top=Math.max(...TR.map(p=>CAT.indexOf(catOf(p))));$('legend').innerHTML=CAT.slice(0,top+1).map(c=>`<div><i style="background:${cc(c)}"></i><b>${c[0]}</b>${c[1].toLowerCase()}, ${c[3]}+ km/h</div>`).join('')+(MAPB()?`<div class="lgb"><span>IMD wind areas, whole forecast:</span>${MAPB().bands.map(b=>{const c=MC.band[Math.min(b.id,3)],bs=MAPB().bands;return `<i style="background:rgba(${c},.22);border:1.5px solid rgb(${c})"></i><span>${bandName(b)}${b===bs[bs.length-1]?' km/h':''}</span>`}).join('')}</div>`:'')+'<div style="white-space:normal">Wind streaks are illustrative.</div>';}
@@ -576,13 +609,15 @@ const MXV={
         note:()=>"Highest significant wave height each day near the atoll capital, in metres: the average of the highest third of waves, so single waves can be nearly twice as high. Open-Meteo marine model, too coarse to capture the storm itself. Reef and lagoon shores see less, exposed outer shores can see more."}};
 const GB=[[75,.95],[50,.75],[25,.55],[10,.36],[2,.2]],HATCH='repeating-linear-gradient(135deg,var(--fill-2) 0 2px,transparent 2px 5px)',gBand=v=>{for(const [lo,o] of GB)if(v>=lo)return o;return 0};
 let GCUR=null,GT0=0,GT1=1;
+/* model tables stop on the last day of IMD's forecast track (Maldives date); nothing past it is shown */
+function lastDay(){const tr=(D.track||[]).map(p=>Date.parse(p.t)).filter(isFinite);return tr.length?mv(Math.max(...tr)).toISOString().slice(0,10):'9999'}
 function galeChart(){
-  const g=D.gale_chance,step=(g.block_h||3)*H,ts=g.times.map(t=>Date.parse(t+'+05:00'));GT0=ts[0];GT1=ts[ts.length-1]+step;
+  const g=D.gale_chance,step=(g.block_h||3)*H,ld=lastDay(),ts=g.times.map(t=>Date.parse(t+'+05:00')),n=Math.max(1,ts.filter(t=>mv(t).toISOString().slice(0,10)<=ld).length);ts.length=n;GT0=ts[0];GT1=ts[ts.length-1]+step;
   const days=[];ts.forEach((t,i)=>{const k=mv(t).toISOString().slice(0,10);if(!days.length||days[days.length-1].k!==k)days.push({k,t,idx:[]});days[days.length-1].idx.push(i)});
   const col=v=>{if(v==null)return `background:${HATCH}`;const o=gBand(v);return o?`background:rgba(239,68,68,${o})`:''};let gaps=false;
   let h=`<div class="gl gh" style="grid-row:1"></div><div class="gdays gh" style="grid-row:1;grid-column:2">${days.map(d=>{const x=mv(d.t);return `<span style="flex:${d.idx.length}">${WD[x.getUTCDay()]}<b>${x.getUTCDate()}</b></span>`}).join('')}</div><div class="ga gh" style="grid-row:1;grid-column:3;font-weight:400">from now</div>`;
   let r=2;
-  for(const a of ATOLLS){const row=g.chance[a.isle];if(!Array.isArray(row))continue;const any=g.any&&g.any[a.isle];
+  for(const a of ATOLLS){const row=Array.isArray(g.chance[a.isle])?g.chance[a.isle].slice(0,n):null;if(!row)continue;const any=g.any&&g.any[a.isle];
     if(row.some(v=>v==null))gaps=true;
     let pk=-1;row.forEach((v,i)=>{if(v!=null&&(pk<0||v>row[pk]))pk=i});
     const say=pk<0?'no data':row[pk]<2?'under 2% at all times':`highest ${row[pk]}% around ${hm(ts[pk]+step/2)}`;
@@ -602,7 +637,8 @@ function matrix(){
     tabs.innerHTML=avail.map(k=>`<button type="button" data-k="${k}">${MXV[k].tab}</button>`).join('');
     tabs.querySelectorAll('button').forEach(b=>b.onclick=()=>{MXT=b.dataset.k;MXPICK=true;matrix()})}
   tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===MXT));
-  const cfg=MXV[MXT],m=cfg.get(D);$('mxNote').textContent=cfg.note(D);
+  const cfg=MXV[MXT],m0=cfg.get(D);$('mxNote').textContent=cfg.note(D);
+  const ld=lastDay(),nk=Math.max(1,m0.dates.filter(d=>d.slice(0,10)<=ld).length),m={dates:m0.dates.slice(0,nk),rows:Object.fromEntries(Object.entries(m0.rows).map(([k,v])=>[k,Array.isArray(v)?v.slice(0,nk):v]))};
   if(MXT==='gale'){$('mx').hidden=true;$('gale').hidden=false;galeChart();return}
   $('mx').hidden=false;$('gale').hidden=true;GCUR=null;
   const head='<thead><tr><th>Atoll</th>'+m.dates.map(d=>{const x=mv(Date.parse(d.slice(0,10)+'T12:00+05:00'));return `<th class="n">${WD[x.getUTCDay()]} ${x.getUTCDate()}</th>`}).join('')+'</tr></thead>';
@@ -839,7 +875,7 @@ $('zOut').onclick=()=>zoomAt(1/1.6,W/2,Hh/2);$('zFit').onclick=()=>setU(null);
    else if(UCAM&&pts.size===1){const s0=Math.min(W/UCAM.sw,Hh/UCAM.sh);UCAM={...UCAM,cx:UCAM.cx-(p1[0]-p0[0])/s0,cy:UCAM.cy+(p1[1]-p0[1])/s0};cam={...UCAM};lastCam='';redraw()}});
  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size){stage.classList.remove('drag');if(!UCAM)stage.classList.remove('uz')}};
  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up)}
-fetch('data/islands.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.inhabited)){ISL=j;buildHulls(j);lastCam='';redraw()}}).catch(()=>{});
+fetch('data/islands.json').then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.inhabited)){ISL=j;buildHulls(j);if(D)try{brief()}catch(e){}lastCam='';redraw()}}).catch(()=>{});
 // islands appear once the map is zoomed in far enough to tell them apart; dot colour is the IMD area the island falls in
 // important islands (atoll capitals, Hulhumalé, Villimalé, islands with airports) are named from the default view;
 // every inhabited island gets a dot and a name as the map zooms in, resorts after that
