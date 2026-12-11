@@ -233,6 +233,15 @@
    "g": 80,
    "cat": "Cyclonic storm",
    "obs": true
+  },
+  {
+   "t": "2026-12-11T20:30:00+05:30",
+   "lat": 2.5,
+   "lon": 71.8,
+   "w": "55-65",
+   "g": 75,
+   "cat": "Deep depression",
+   "obs": true
   }
  ]
 }
