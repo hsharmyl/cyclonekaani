@@ -541,15 +541,16 @@ def _red_dots(im):
     import numpy as np
     a = im.astype(int)
     r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    red = (r > 150) & (r - g > 100) & (r - b > 80)
-    m = _open(red, 2)
+    small = im.shape[1] < 900   # zoomed-out maps draw dots of about 3 px radius, darker where they sit on a band
+    red = (r > 130) & (r - g > 80) & (r - b > 70) if small else (r > 150) & (r - g > 100) & (r - b > 80)
+    m = _open(red, 1 if small else 2)
     runs, comp, n = _components(m)
     out = []
     for k in range(n):
         rr = runs[comp == k]
         w = rr[:, 2] - rr[:, 1]
         area = w.sum()
-        if area < 12:
+        if area < (6 if small else 12):
             continue
         cy = (rr[:, 0] * w).sum() / area
         cx = ((rr[:, 1] + rr[:, 2] - 1) / 2 * w).sum() / area
@@ -618,10 +619,11 @@ def _georef(im, track, skip=None):
         if abs(fit["s_lon"] / fit["s_lat"] - 1) > BANDS_SCALE_TOL:
             why = f"lon scale {fit['s_lon']:.2f} and lat scale {fit['s_lat']:.2f} px/deg differ by more than 1%"
             continue
-        if fit["max_line_err"] > BANDS_LINE_TOL:
+        if fit["max_line_err"] > max(BANDS_LINE_TOL, 2.0 / fit["s_lon"]):   # 2 px on zoomed-out maps
             why = f"a zone line is {fit['max_line_err']:.3f} deg off a half degree"
             continue
-        if fit["rejected"]:
+        # a stray line or two (an inset box, a label leader) is allowed only when at least 4 lines each way fit
+        if fit["rejected"] and not (len(fit["rejected"]) <= 2 and fit["n_v"] >= 4 and fit["n_h"] >= 4):
             why = f"straight lines off the half-degree grid at {fit['rejected']} (scale {fit['s_lon']:.1f} px/deg)"
             continue
         d1 = _km(fit, first[0], first[1], lat1, lon1)
@@ -814,7 +816,8 @@ def bands_from_image(im, track: list[dict]) -> tuple[dict, dict]:
     _check_masks(masks, H, W)
     fit = _georef(a, track, _dilate(masks[min(masks)][0], 6))
     # kt gate: a band only counts if the table's winds reach its lower limit somewhere in the forecast
-    top = max(int(re.split(r"\D+", r["w"])[0]) for r in track)
+    # (upper end of IMD's range: bulletin 30 has 85-95 km/h, 50 kt on the map, and draws the 92-117 area)
+    top = max(max(int(v) for v in re.findall(r"\d+", r["w"])) for r in track)
     keep = [k for k in sorted(masks) if BANDS[k][1][0] <= top]
     if not keep:
         raise BandsError("no band reached by the forecast winds")
