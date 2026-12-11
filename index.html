@@ -889,7 +889,7 @@ function drawTop(){HUDH=(HUDEL?HUDEL.offsetHeight:80)+16;
   const ip=imdPlace();
   if(ip&&sc()>=30){const x=X(ip.lon),y=Y(ip.lat);
     if(x>-20&&x<W+20&&y>HUDH&&y<Hh+20){xT.strokeStyle=MC.labHot;xT.lineWidth=1.5;xT.beginPath();xT.arc(x,y,9,0,7);xT.stroke();
-      put(`Crossing ${ip.near}`,[[x+14,y,'start'],[x-14,y,'end'],[x,y-20,'center'],[x,y+20,'center'],[x+14,y-18,'start'],[x+14,y+18,'start'],[x-14,y-18,'end'],[x-14,y+18,'end']],{fs:11,wt:600,col:MC.labHot})}}
+      put(`${(D.system.crossing||{}).past?"Crossed":"Crossing"} ${ip.near}`,[[x+14,y,'start'],[x-14,y,'end'],[x,y-20,'center'],[x,y+20,'center'],[x+14,y-18,'start'],[x+14,y+18,'start'],[x-14,y-18,'end'],[x-14,y+18,'end']],{fs:11,wt:600,col:MC.labHot})}}
   drawIslands(isl);
 }
 
