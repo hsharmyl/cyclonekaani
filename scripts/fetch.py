@@ -193,11 +193,11 @@ def parse_bulletin(text: str) -> dict:
     nm = NAME.search(text)
 
     stops = ["Sea condition", "Fishermen", "West Equatorial", "East Equatorial", "Gulf of Mannar",
-             "Comorin", "Southeast Arabian", "Next Message", "Next bulletin"]
+             "Comorin", "Southeast Arabian", "Adjoining areas", "Next Message", "Next bulletin"]
     wind_part = text.split("Sea condition")[0] if "Sea condition" in text else text
     sea_part = text.split("Sea condition", 1)[1] if "Sea condition" in text else ""
     # drop a following section's numbering and heading that pdf text runs into, e.g. "(iv) Fisherman warning: •"
-    tidy = lambda x: re.sub(r"\s*\((?:i{1,3}|iv|vi{0,3}|ix|x)\)(?:\s.*)?$", "", x).strip(" •")
+    tidy = lambda x: re.sub(r"\s*\bAdjoining\s+areas?(?:\s+of)?\s*$", "", re.sub(r"\s*\((?:i{1,3}|iv|vi{0,3}|ix|x)\)(?:\s.*)?$", "", x)).strip(" •")
     sea_stops = [x for x in stops if x != "Sea condition"]
     mtext = {
         "wind": tidy(section(wind_part, "along & off Maldives", stops)),
