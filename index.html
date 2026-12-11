@@ -51,7 +51,7 @@ h1{font:600 40px/1.05 var(--display);letter-spacing:0}
 .brief .bh{font:600 36px/1.08 var(--display);margin-top:var(--s3);color:var(--ink)}
 .brief .bt{font-size:17px;line-height:1.4;margin-top:var(--s2);color:var(--ink-2)}
 .brief .bb{margin-top:var(--s5);display:flex;flex-direction:column;gap:var(--s1)}.brief .bb span{font-size:12px;letter-spacing:.02em;color:var(--muted)}.brief .bb em{font-style:normal;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s1) var(--s4)}.brief .bb b{font:600 24px/1.15 var(--display);letter-spacing:.01em;color:var(--ink)}.brief .bb i{font:600 24px/1.15 var(--display);font-style:normal;letter-spacing:.01em;color:var(--ink-2)}
-.brief .bd{font-size:15px;line-height:1.5;margin-top:var(--s4);color:var(--ink-2)}
+.brief .bd{font-size:15px;line-height:1.5;margin-top:var(--s4);color:var(--ink-2)}.brief .bd .bl{display:block;margin-bottom:var(--s1)}
 .brief~.fresh{margin-top:var(--s5)}
 @media(max-width:600px){.brief .bh{font-size:28px}.brief .bt{font-size:16px}.brief .bb b,.brief .bb i{font-size:21px}}</style>
 </head>
@@ -418,7 +418,7 @@ function BNO(){const m=MAN();return m?m.bulletin:D.system.bulletin}
 function crossText(){
   const c=(MAN()&&MAN().crossing)||(D&&D.system&&D.system.crossing);
   if(!c||!c.date||!c.when||!Array.isArray(c.lat)||c.lat.length!==2)return null;
-  const day=Date.parse(c.date+'T23:59+05:00');if(!isFinite(day)||day<Date.now())return null;
+  const day=Date.parse(c.date+'T23:59+05:00');if(!isFinite(day)||(!c.past&&day<Date.now()))return null;
   let w=c.when,conv=false;
   w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});if(/\b\d{2}:\d{2}\b/.test(w))conv=true;
   const x=mv(Date.parse(c.date+'T12:00+05:00')),ns=v=>v.toFixed(1)+'°N';
@@ -443,7 +443,7 @@ function brief(){
     const raw=!MAN()&&D.system&&D.system.crossing_text;
     if(raw&&!c){
       const nm=D.system.name?D.system.name.charAt(0)+D.system.name.slice(1).toLowerCase():'The storm';
-      $('bK').textContent=`IMD bulletin No. ${BNO()}`;$('bH').hidden=true;
+      $('bK').textContent=`IMD bulletin No. ${BNO()}`;$('bK').hidden=false;$('bH').hidden=true;
       $('bT').textContent=`${nm} ${raw}.`;$('bT').hidden=false;$('bB').innerHTML='';$('bD').hidden=true;
       $('brief').hidden=false;$('lede').hidden=true;return}
     $('brief').hidden=true;$('lede').hidden=false;return}
@@ -454,12 +454,20 @@ function brief(){
   const vb=c.past?'Crossed':'Crosses',head=c.near?`${vb} ${c.near.replace(/^(?:passing |the )/i,'')}${at?` (${at})`:''}`:`${vb} the Maldives between ${ns(lo)} and ${ns(hi)}`;
   const x=mv(Date.parse(c.date+'T12:00+05:00'));let w=c.when,conv=false;
   w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});if(/\b\d{2}:\d{2}\b/.test(w))conv=true;
-  const tp=(D.track||[]).filter(p=>(c.past?p.obs:!p.obs)&&mv(Date.parse(p.t)).toISOString().slice(0,10)===c.date).sort((p,q)=>c.past?Date.parse(q.t)-Date.parse(p.t):Date.parse(p.t)-Date.parse(q.t))[0];
+  const tp=(D.track||[]).filter(p=>(c.past?p.obs:!p.obs)&&mv(Date.parse(p.t)).toISOString().slice(0,10)===c.date).sort((p,q)=>Date.parse(p.t)-Date.parse(q.t))[0];  /* past: IMD's first observed centre on the crossing day */
   const wind=tp&&tp.w?`${tp.cat?tp.cat.charAt(0).toUpperCase()+tp.cat.slice(1).toLowerCase()+(c.past?' at '+hd(Date.parse(tp.t)):'')+', ':''}${String(tp.w).replace('-',' to ')} km/h${tp.g?', gusts '+tp.g+' km/h':''}. `:'';
-  $('bK').textContent=`${c.past?'IMD':'IMD forecast,'} bulletin No. ${BNO()}`;
+  $('bK').textContent=c.past?'':`IMD forecast, bulletin No. ${BNO()}`;$('bK').hidden=!!c.past;
   $('bH').textContent=`${head}, ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':''}`;$('bT').hidden=true;
   $('bB').innerHTML=`<span>${c.past?`Crossed between ${ns(lo)} and ${ns(hi)}`:`Crossing band ${ns(lo)} to ${ns(hi)}`}</span><em>${inb.length?`<b>${inb.map(esc).join(', ')}</b>`:''}${wind?`<i>${esc(wind.trim())}</i>`:''}</em>`;
   $('bD').hidden=true;
+  const nw=!MAN()&&D.system.now,cb=c.bulletin;
+  if(c.past&&nw&&cb&&cb!==BNO()){
+    /* the crossing stays fixed above; this line follows the latest bulletin */
+    const lp=(D.track||[]).filter(p=>p.obs).sort((p,q)=>Date.parse(q.t)-Date.parse(p.t))[0];
+    const cap=v=>v.charAt(0).toUpperCase()+v.slice(1).toLowerCase();
+    const pos=`${nw.km} km ${nw.dir} of ${esc(nw.place)}${lp?` at ${hd(Date.parse(lp.t))}`:''}${nw.moving?`, moving ${nw.moving}${nw.kmph?` at ${nw.kmph} km/h`:''}`:''}.`;
+    const lw=lp&&lp.w?` ${lp.cat?cap(lp.cat)+', ':''}${String(lp.w).replace('-',' to ')} km/h${lp.g?', gusts '+lp.g+' km/h':''}.`:'';
+    $('bD').innerHTML=`<span class="bk bl">Latest, IMD bulletin No. ${BNO()}</span>${pos}${esc(lw)}`;$('bD').hidden=false}
   $('brief').hidden=false;$('lede').hidden=true;
 }
 setInterval(()=>{fresh();notices();if(D&&TR&&!CPAPICK&&CPADAY!==dayKey(Date.now()))try{table()}catch(e){}},60e3);

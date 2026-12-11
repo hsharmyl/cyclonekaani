@@ -228,6 +228,17 @@ def parse_bulletin(text: str) -> dict:
     cm = re.search(r"\b(a?cross(?:ing|ed)?)\s+(?:the\s+)?(?:(?:east|west|eastern|western)\s+coast\s+of\s+)?Maldives\s+between\s+(?:latitudes?\s+)?([\d.]+)\s*°?\s*N\s*(?:and|&|to|-)\s*([\d.]+)\s*°?\s*N\s*(?:,\s*([^,]{3,60}?))?\s*,?\s+(?:during|in|on|by)\s+(?:the\s+)?(.{3,60}?)\s+(?:of|on)\s+(?:today,?\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)",
                    flat, re.I)
     crossing_text = None
+    # where the centre lies now, in IMD's words: "about 80 km west-northwest of Kadhdhoo (Maldives)"
+    now = None
+    nm = re.search(r"lay\s+cent(?:e?r)ed\b.{0,400}?\babout\s+(\d+)\s*km\s+([a-z-]+?)\s+of\s+([A-Z][A-Za-z' .-]{1,40}?)\s*\(", flat, re.I | re.S)
+    if nm:
+        now = {"km": int(nm.group(1)), "dir": nm.group(2).lower(), "place": nm.group(3).strip()}
+        mv = re.search(r"moved\s+([a-z-]+?)wards?\b(?:\s+with\s+a\s+speed\s+of\s+(\d+)\s*kmph)?", flat, re.I)
+        if mv:
+            now["moving"] = mv.group(1).lower()
+            if mv.group(2): now["kmph"] = int(mv.group(2))
+    else:
+        print("position not parsed")
     if not cm:
         i = flat.lower().find("maldives between")
         print("crossing not parsed:", flat[max(0, i - 200):i + 300] if i >= 0 else "no 'Maldives between' in text")
@@ -254,7 +265,7 @@ def parse_bulletin(text: str) -> dict:
         except ValueError:
             crossing = None
     return {"system": {"id": sysid, "name": nm.group(1) if nm else None, "bulletin": no, "issued": issued, "next": nxt,
-                       "crossing": crossing, "crossing_text": crossing_text},
+                       "crossing": crossing, "crossing_text": crossing_text, "now": now},
             "track": track, "maldives_text": mtext}
 
 
@@ -1220,6 +1231,12 @@ def main() -> int:
         table = [dict(r) for r in b["track"]]   # this bulletin's table only, before past centres are added
         b["system"]["pdf"] = url
         prev = data.get("system", {})
+        cr = b["system"].get("crossing")
+        if cr:
+            cr["bulletin"] = b["system"]["bulletin"]
+        elif not b["system"].get("crossing_text") and prev.get("id") == b["system"]["id"] and (prev.get("crossing") or {}).get("past"):
+            # IMD drops the crossing sentence once the storm has crossed; keep the last reported crossing, as Hussain asked
+            b["system"]["crossing"] = dict(prev["crossing"], bulletin=prev["crossing"].get("bulletin") or prev.get("bulletin"))
         if not b["system"]["name"] and prev.get("id") == b["system"]["id"]:
             b["system"]["name"] = prev.get("name")
         b["track"] = merge_history(b["track"], b["system"]["id"])
