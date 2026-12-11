@@ -597,7 +597,7 @@ function cursors(){const x=((cur-TA)/(TB-TA)*100),v=cur>TB||cur<TA?'0':'.3';for(
 function warnings(){
   const RN=/\s*\((?:i{1,3}|iv|vi{0,3}|ix|x)\)\s*/,cut=x=>String(x||'').split(RN)[0].replace(/\s*Action Suggested[\s\S]*$/i,'').replace(/[\s•:]+$/,'');
   const seaRaw=D.maldives_text?String(D.maldives_text.sea||''):'',sm=seaRaw.match(/Storm Surge Warning:\s*([\s\S]+?)(?:\s*\((?:v|vi{0,3})\)|$)/i);
-  const mt=D.maldives_text&&{wind:cut(D.maldives_text.wind),sea:cut(seaRaw),surge:sm?sm[1].replace(/[\s•:]+$/,''):'',fishermen:cut(D.maldives_text.fishermen)};
+  const mt=D.maldives_text&&{wind:cut(D.maldives_text.wind),sea:cut(seaRaw),surge:D.maldives_text.surge||(sm?sm[1].replace(/[\s•:]+$/,''):''),fishermen:cut(D.maldives_text.fishermen)};
   if(mt&&(mt.wind||mt.sea)){$('warnHead').hidden=true;$('warn').innerHTML=[['Wind',mt.wind],['Sea',mt.sea],['Surge',mt.surge],['Fishing',mt.fishermen]].filter(r=>r[1]).map(r=>`<tr><td style="white-space:nowrap">${r[0]}</td><td colspan="2">${esc(r[1])}</td></tr>`).join('')}
   else{$('warnHead').hidden=false;$('warn').innerHTML=(D.warnings||[]).map(w=>{const d=mv(Date.parse(w[0]+'T12:00+05:00'));
     return `<tr><td style="white-space:nowrap">${WD[d.getUTCDay()]} ${d.getUTCDate()}</td><td>${w[1]?esc(w[1]):'<span class="sub">Not given</span>'}</td><td>${esc(w[2])}</td></tr>`}).join('')}

@@ -205,6 +205,9 @@ def parse_bulletin(text: str) -> dict:
         "sea": tidy(section(sea_part, "along & off Maldives", sea_stops)),
         "fishermen": tidy("Fishermen " + section(text, "Fishermen", ["Next Message", "Next bulletin"], 500)) if "fishermen" in text.lower() else "",
     }
+    # storm surge is its own numbered section; keep it only when it names the Maldives
+    sg = re.search(r"Storm\s+Surge\s+Warning\s*:?\s*(.+?)(?=\s*\((?:i{1,3}|iv|v|vi{1,3}|ix|x)\)|\s*Swell|\s*Fisherm|$)", text, re.I | re.S)
+    mtext["surge"] = re.sub(r"\s+", " ", sg.group(1)).strip(" •") if sg and "maldives" in sg.group(1).lower() else ""
     nxt = None
     MON = {m: i for i, m in enumerate(["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"], 1)}
     m2 = re.search(r"(?<!no )Next\s+(?:message|bulletin)\s+(?:will\s+be\s+)?issued\s+at\s+(\d{4})\s*(?:hours|hrs)?\s*IST"
@@ -295,6 +298,7 @@ BANDS = [  # id, km/h range, kt range (IMD legend)
     (0, [52, 61], [28, 33]), (1, [62, 91], [34, 49]), (2, [92, 117], [50, 63]), (3, [118, None], [64, None]),
 ]
 BANDS_TITLE = "QUADRANT WIND DISTRIBUTION"
+BANDS_TITLE_LOOSE = re.compile(r"Q?U?ADRANT\s+W?IND\s+DISTRIB\s*U?TION", re.I)
 BANDS_CHECK = ROOT / "data" / "imd_bands_check.jpg"
 ISLANDS = ROOT / "data" / "islands.json"   # inhabited islands + operating resorts with coordinates (CC0 dataset)
 BANDS_LINE_TOL = 0.05     # deg: every zone line must sit this close to a whole or half degree
@@ -899,7 +903,8 @@ def imd_bands(pdf_bytes: bytes, text: str, system: dict, track_table: list[dict]
         if not track_table:
             raise BandsError("no forecast table")
         pages = _page_images(pdf_bytes)
-        titled = [p for p in pages if BANDS_TITLE.lower() in p[1].lower()]
+        # the title's font sometimes drops letters in the text layer ("ADRANT IND DISTRIB TION"), so match loosely
+        titled = [p for p in pages if BANDS_TITLE.lower() in p[1].lower() or BANDS_TITLE_LOOSE.search(p[1])]
         # some bulletins carry the title as text; others are scanned pages with no text layer, so the
         # picture is then picked by content alone (it must pass every gate, and only one may)
         pool = titled or [p for p in pages if not p[1].strip()]
@@ -910,8 +915,13 @@ def imd_bands(pdf_bytes: bytes, text: str, system: dict, track_table: list[dict]
         for page_no, page_txt, ims in pool:
             based = _based_on(page_txt)
             if titled and based is None:
-                why.append(f"page {page_no + 1}: BASED ON time not found")
-                continue
+                # garbled text layer: the hour is lost but the day survives ("BASED ON 3 TC ... 11TH DECEMBER");
+                # accept the page only when that day is the day of table row 1, then the picture gates decide
+                dm = re.search(r"BASED\s+ON\b.{0,60}?\b(\d{1,2})\s*(?:ST|ND|RD|TH)\s+DECEMBER", page_txt, re.I | re.S)
+                if not dm or int(dm.group(1)) != t0.astimezone(IST).day:
+                    why.append(f"page {page_no + 1}: BASED ON time not found")
+                    continue
+                print(f"imd_bands: page {page_no + 1} BASED ON hour unreadable, day {dm.group(1)} matches table row 1")
             if based is not None and abs((based - t0).total_seconds()) > 60:
                 why.append(f"page {page_no + 1}: graphic based on {based:%d %H%MZ} but table row 1 is {t0:%d %H%MZ}")
                 continue
