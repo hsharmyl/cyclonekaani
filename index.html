@@ -455,10 +455,10 @@ function brief(){
   const x=mv(Date.parse(c.date+'T12:00+05:00'));let w=c.when,conv=false;
   w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});if(/\b\d{2}:\d{2}\b/.test(w))conv=true;
   const tp=(D.track||[]).filter(p=>(c.past?p.obs:!p.obs)&&mv(Date.parse(p.t)).toISOString().slice(0,10)===c.date).sort((p,q)=>c.past?Date.parse(q.t)-Date.parse(p.t):Date.parse(p.t)-Date.parse(q.t))[0];
-  const wind=tp&&tp.w?`${tp.cat?tp.cat.charAt(0).toUpperCase()+tp.cat.slice(1).toLowerCase()+', ':''}${String(tp.w).replace('-',' to ')} km/h${tp.g?', gusts '+tp.g+' km/h':''}. `:'';
+  const wind=tp&&tp.w?`${tp.cat?tp.cat.charAt(0).toUpperCase()+tp.cat.slice(1).toLowerCase()+(c.past?' at '+hd(Date.parse(tp.t)):'')+', ':''}${String(tp.w).replace('-',' to ')} km/h${tp.g?', gusts '+tp.g+' km/h':''}. `:'';
   $('bK').textContent=`${c.past?'IMD':'IMD forecast,'} bulletin No. ${BNO()}`;
   $('bH').textContent=`${head}, ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':''}`;$('bT').hidden=true;
-  $('bB').innerHTML=`<span>Crossing band ${ns(lo)} to ${ns(hi)}</span><em>${inb.length?`<b>${inb.map(esc).join(', ')}</b>`:''}${wind?`<i>${esc(wind.trim())}</i>`:''}</em>`;
+  $('bB').innerHTML=`<span>${c.past?`Crossed between ${ns(lo)} and ${ns(hi)}`:`Crossing band ${ns(lo)} to ${ns(hi)}`}</span><em>${inb.length?`<b>${inb.map(esc).join(', ')}</b>`:''}${wind?`<i>${esc(wind.trim())}</i>`:''}</em>`;
   $('bD').hidden=true;
   $('brief').hidden=false;$('lede').hidden=true;
 }
