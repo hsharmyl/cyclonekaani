@@ -1,10 +1,12 @@
-status 200 bytes 39275
+status 200 bytes 39572
 /Forecast/marquee_data/ विज्ञप्ति 08.12.2026_1796718711.pdf
 /Forecast/marquee_data/ विज्ञप्ति 10.12.2026.pdf
+/Forecast/marquee_data/ विज्ञप्ति 11.12.2026.pdf
 /Forecast/marquee_data/ विज्ञप्ति 30.11.26.pdf
 /Forecast/marquee_data/30 National Bulletin No 30-11Dec2026_0830IST.pdf
 /Forecast/marquee_data/Monthly-Press_1795842228.pdf
 /Forecast/marquee_data/Press Release 10-12-2026.pdf
+/Forecast/marquee_data/Press Release 11-12-2026.pdf
 /Forecast/marquee_data/Press release 17.10 egovernence.pdf
 /Forecast/marquee_data/Press_release_LRF_DJF_2026-27.pdf
 /Forecast/marquee_data/extended1.pdf
