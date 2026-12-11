@@ -51,6 +51,7 @@ ATOLLS = [
 # Wind grid over the map area, 1 degree, every 3 hours
 GRID = {"lat0": -2.0, "lon0": 71.0, "d": 1.0, "nx": 14, "ny": 11}
 FORECAST_DAYS = 6  # model data runs this many days past today
+SHOW_FROM = "2026-12-09"  # model tables start here (Maldives date), as Hussain asked, so the days the storm came in stay visible
 MARINE = "https://marine-api.open-meteo.com/v1/marine"
 ENSEMBLE = "https://ensemble-api.open-meteo.com/v1/ensemble"
 ENS_MODELS = ["ecmwf_ifs025", "gfs025", "icon_seamless"]   # first one that answers is used
@@ -1011,7 +1012,9 @@ def maldives_wind_days(wind_text: str, issued: str | None) -> list[dict] | None:
 
 # ---------- Open-Meteo ----------
 def end_date(start: str) -> str:
-    return (datetime.fromisoformat(start) + timedelta(days=FORECAST_DAYS)).date().isoformat()
+    # always runs FORECAST_DAYS past today, even when the start is an earlier day
+    base = max(datetime.fromisoformat(start).date(), datetime.now(MVT).date())
+    return (base + timedelta(days=FORECAST_DAYS)).isoformat()
 
 
 def atoll_daily(start: str) -> dict:
@@ -1272,8 +1275,18 @@ def main() -> int:
     else:
         data.pop("imd_bands_prev", None)
 
-    for key, fn in (("atoll_daily", lambda: atoll_daily(today)), ("wind_grid", lambda: wind_grid(today)), ("metar", metar), ("tide", lambda: tide(today)),
-                     ("gale_chance", lambda: gale_chance(today)), ("waves", lambda: waves(today))):
+    def from_show(fn):
+        # earlier days from SHOW_FROM; if the model service refuses past dates, fall back to today
+        def run():
+            if SHOW_FROM < today:
+                try:
+                    return fn(SHOW_FROM)
+                except Exception as e:
+                    print(f"{fn.__name__} from {SHOW_FROM} failed, using today:", repr(e))
+            return fn(today)
+        return run
+    for key, fn in (("atoll_daily", from_show(atoll_daily)), ("wind_grid", lambda: wind_grid(today)), ("metar", metar), ("tide", lambda: tide(today)),
+                     ("gale_chance", from_show(gale_chance)), ("waves", from_show(waves))):
         if fresh(data, key):
             continue
         try:

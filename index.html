@@ -381,7 +381,7 @@ function load(d){
   T0=TR[0].t;TF=TR[TR.length-1].t;OBS=(TR.filter(p=>p.obs).pop()||TR[0]).t;
   grid=d.wind_grid&&d.wind_grid.times?.length>1?d.wind_grid:null;
   if(grid){grid.tt=grid.times.map(parseT);}
-  TE=grid?Math.max(TF,grid.tt[grid.tt.length-1]):TF;
+  TE=grid?Math.max(TF,grid.tt[grid.tt.length-1]):TF;TE=Math.max(TF,Math.min(TE,Date.parse(MAP_TO+'T23:59+05:00')));
   for(const a of ATOLLS){let b={d:1e9};for(let t=T0;t<=TF;t+=6e5){const p=pos(t),dd=km(a,p);if(dd<b.d)b={d:dd,t,p}}a.cpa=b;
     let inH=0;for(let t=T0;t<=TF;t+=6e5)if(km(a,pos(t))<=100)inH+=1/6;a.inH=Math.round(inH)}
   const male=ATOLLS.find(a=>a.isle==='Malé'),top=[...ATOLLS].sort((x,y)=>x.cpa.d-y.cpa.d)[0];
@@ -482,8 +482,8 @@ function dayKeys(){
   const keys=new Set((D.maldives_wind_days||[]).map(x=>x.date));
   for(let s=dayStart(dayKey(T0));s<=TF;s+=DAY)if(ATOLLS.some(a=>dayStat(a,s).d<=200))keys.add(dayKey(s));
   const out=[...keys].filter(k=>isFinite(dayStart(k))).sort();if(!out.length)return [dayKey(T0)];
-  // every day from today (or the track's start) to the last day of IMD's forecast track, so the days before the storm are there to prepare
-  const first=Math.max(dayStart(dayKey(Date.now())),dayStart(dayKey(T0))),last=Math.max(dayStart(out[out.length-1]),isFinite(dayStart(lastDay()))?dayStart(lastDay()):0),all=[];
+  // every day from SHOW_FROM (or the track's start) to the last day of IMD's forecast track, so the days before the storm are there to prepare
+  const first=Math.max(Math.min(dayStart(SHOW_FROM),dayStart(dayKey(Date.now()))),dayStart(dayKey(T0))),last=Math.max(dayStart(out[out.length-1]),isFinite(dayStart(lastDay()))?dayStart(lastDay()):0),all=[];
   for(let d=Math.min(first,last);d<=last;d+=DAY)all.push(dayKey(d));
   return all;
 }
@@ -628,8 +628,8 @@ const MXV={
 const GB=[[75,.95],[50,.75],[25,.55],[10,.36],[2,.2]],HATCH='repeating-linear-gradient(135deg,var(--fill-2) 0 2px,transparent 2px 5px)',gBand=v=>{for(const [lo,o] of GB)if(v>=lo)return o;return 0};
 let GCUR=null,GT0=0,GT1=1;
 /* model tables stop on the last day of IMD's forecast track (Maldives date); nothing past it is shown */
-/* day tabs and model tables run to this day (Maldives date), as Hussain asked: no further, and not shorter */
-const SHOW_TO='2026-12-14';
+/* day tabs and model tables run from SHOW_FROM to SHOW_TO (Maldives dates), as Hussain asked */
+const SHOW_FROM='2026-12-09',SHOW_TO='2026-12-12',MAP_TO='2026-12-14';  /* map animation runs to the end of MAP_TO */
 function lastDay(){return SHOW_TO}
 function galeChart(){
   const g=D.gale_chance,step=(g.block_h||3)*H,ld=lastDay(),ts=g.times.map(t=>Date.parse(t+'+05:00')),n=Math.max(1,ts.filter(t=>mv(t).toISOString().slice(0,10)<=ld).length);ts.length=n;GT0=ts[0];GT1=ts[ts.length-1]+step;
