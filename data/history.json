@@ -224,6 +224,15 @@
    "g": 90,
    "cat": "Cyclonic storm",
    "obs": true
+  },
+  {
+   "t": "2026-12-11T17:30:00+05:30",
+   "lat": 2.5,
+   "lon": 72.0,
+   "w": "60-70",
+   "g": 80,
+   "cat": "Cyclonic storm",
+   "obs": true
   }
  ]
 }
