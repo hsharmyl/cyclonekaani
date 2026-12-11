@@ -598,47 +598,63 @@ def _georef(im, track, skip=None):
     if np.hypot(*dv) < 0.3:
         raise BandsError("forecast track too short to orient")
     P = np.array(dots)
-    first = P[int(np.argmin(P @ dv))]
-    lat1, lon1 = r0["lat"], r0["lon"]
+    order = [int(k) for k in np.argsort(P @ dv)]
     scales = np.arange(25.0, 300.0, 0.02)
-    nv, shv = _grid_fit(xs, first[0], lon1, scales, BANDS_LINE_TOL)
-    nh, shh = _grid_fit(ys, first[1], lat1, scales, BANDS_LINE_TOL, merc=True)
-    ok = (nv >= 2) & (nh >= 2)
-    if not ok.any():
-        raise BandsError("zone lines do not sit on whole or half degrees at any scale")
-    tot = np.where(ok, nv + nh, 0)
-    cand = np.nonzero(tot >= tot.max() - 1)[0]
-    # several scales can fit the lines (e.g. half the true scale). Keep fits that pass every gate, then the one
-    # with most lines on the grid, then the one whose dots follow the table best.
-    best, why = None, "no consistent grid from the zone lines"
-    for grp in np.split(cand, np.nonzero(np.diff(cand) > 1)[0] + 1):
-        i = grp[np.argmax(tot[grp])]
-        fit = _refine(xs, ys, first, lat1, lon1, scales[i], shv[i], shh[i])
-        if fit is None:
-            continue
-        if abs(fit["s_lon"] / fit["s_lat"] - 1) > BANDS_SCALE_TOL:
-            why = f"lon scale {fit['s_lon']:.2f} and lat scale {fit['s_lat']:.2f} px/deg differ by more than 1%"
-            continue
-        if fit["max_line_err"] > max(BANDS_LINE_TOL, 2.0 / fit["s_lon"]):   # 2 px on zoomed-out maps
-            why = f"a zone line is {fit['max_line_err']:.3f} deg off a half degree"
-            continue
-        # a stray line or two (an inset box, a label leader) is allowed only when at least 4 lines each way fit
-        if fit["rejected"] and not (len(fit["rejected"]) <= 2 and fit["n_v"] >= 4 and fit["n_h"] >= 4):
-            why = f"straight lines off the half-degree grid at {fit['rejected']} (scale {fit['s_lon']:.1f} px/deg)"
-            continue
-        d1 = _km(fit, first[0], first[1], lat1, lon1)
-        if d1 > BANDS_ANCHOR_KM:
-            why = f"first forecast dot is {d1:.0f} km from table row 1"
-            continue
-        d = [min(_km(fit, px, py, row["lat"], row["lon"]) for px, py in P) for row in track]
-        key = (fit["n_v"] + fit["n_h"], -float(np.median(d)))
-        if best is None or key > best[0]:
-            best = (key, fit, d1)
+
+    def anchored(first, row):
+        lat1, lon1 = row["lat"], row["lon"]
+        nv, shv = _grid_fit(xs, first[0], lon1, scales, BANDS_LINE_TOL)
+        nh, shh = _grid_fit(ys, first[1], lat1, scales, BANDS_LINE_TOL, merc=True)
+        ok = (nv >= 2) & (nh >= 2)
+        if not ok.any():
+            return None, "zone lines do not sit on whole or half degrees at any scale"
+        tot = np.where(ok, nv + nh, 0)
+        cand = np.nonzero(tot >= tot.max() - 1)[0]
+        # several scales can fit the lines (e.g. half the true scale). Keep fits that pass every gate, then the one
+        # with most lines on the grid, then the one whose dots follow the table best.
+        best, why = None, "no consistent grid from the zone lines"
+        for grp in np.split(cand, np.nonzero(np.diff(cand) > 1)[0] + 1):
+            i = grp[np.argmax(tot[grp])]
+            fit = _refine(xs, ys, first, lat1, lon1, scales[i], shv[i], shh[i])
+            if fit is None:
+                continue
+            if abs(fit["s_lon"] / fit["s_lat"] - 1) > BANDS_SCALE_TOL:
+                why = f"lon scale {fit['s_lon']:.2f} and lat scale {fit['s_lat']:.2f} px/deg differ by more than 1%"
+                continue
+            if fit["max_line_err"] > max(BANDS_LINE_TOL, 2.0 / fit["s_lon"]):   # 2 px on zoomed-out maps
+                why = f"a zone line is {fit['max_line_err']:.3f} deg off a half degree"
+                continue
+            # a stray line or two (an inset box, a label leader) is allowed only when at least 4 lines each way fit
+            if fit["rejected"] and not (len(fit["rejected"]) <= 2 and fit["n_v"] >= 4 and fit["n_h"] >= 4):
+                why = f"straight lines off the half-degree grid at {fit['rejected']} (scale {fit['s_lon']:.1f} px/deg)"
+                continue
+            d1 = _km(fit, first[0], first[1], lat1, lon1)
+            if d1 > BANDS_ANCHOR_KM:
+                why = f"first forecast dot is {d1:.0f} km from table row 1"
+                continue
+            d = [min(_km(fit, px, py, r["lat"], r["lon"]) for px, py in P) for r in track]
+            key = (fit["n_v"] + fit["n_h"], -float(np.median(d)))
+            if best is None or key > best[0]:
+                best = (key, fit, d1, tuple(first))
+        return best, why
+
+    # normal case: the first dot is table row 1. On small maps the dots at the start of the forecast can sit
+    # on the black observed track and go unseen (bulletin 31), so then try the first dot as row 2 or row 3,
+    # with every gate unchanged; the dots must still follow the whole table.
+    best, why = anchored(P[order[0]], track[0])
+    if best is None:
+        for j in (1, 2):
+            if j < len(track):
+                alt, _ = anchored(P[order[0]], track[j])
+                if alt is not None and alt[0][1] > -BANDS_ANCHOR_KM:
+                    best = alt
+                    print(f"imd_bands: first dot seen is table row {j + 1}")
+                    break
     if best is None:
         raise BandsError(why)
-    (n_lines, neg_score), fit, d1 = best
+    (n_lines, neg_score), fit, d1, first = best
     score = -neg_score
-    fit.update(anchor_km=round(d1, 1), track_median_km=round(score, 1), dots=dots, first=tuple(first))
+    fit.update(anchor_km=round(d1, 1), track_median_km=round(score, 1), dots=dots, first=first)
     return fit
 
 
@@ -924,7 +940,14 @@ def imd_bands(pdf_bytes: bytes, text: str, system: dict, track_table: list[dict]
                 if not dm or int(dm.group(1)) != t0.astimezone(IST).day:
                     why.append(f"page {page_no + 1}: BASED ON time not found")
                     continue
-                print(f"imd_bands: page {page_no + 1} BASED ON hour unreadable, day {dm.group(1)} matches table row 1")
+                # the UTC hour survives with its zeros dropped ("0600 UTC" -> "6 TC", "1200 UTC" -> "12 TC"):
+                # it must match table row 1 the same way, or the picture is older than the table (bulletin 32)
+                hm = re.search(r"BASED\s+ON\s+([1-9]*)\s*U?TC\b", page_txt, re.I)
+                want = f"{t0.astimezone(timezone.utc):%H%M}".replace("0", "")
+                if not hm or hm.group(1) != want:
+                    why.append(f"page {page_no + 1}: graphic UTC time reads '{hm.group(1) if hm else '?'}' but table row 1 is {t0:%d %H%MZ}")
+                    continue
+                print(f"imd_bands: page {page_no + 1} BASED ON day {dm.group(1)} and UTC hour match table row 1")
             if based is not None and abs((based - t0).total_seconds()) > 60:
                 why.append(f"page {page_no + 1}: graphic based on {based:%d %H%MZ} but table row 1 is {t0:%d %H%MZ}")
                 continue
@@ -1243,6 +1266,16 @@ def main() -> int:
         b = parse_bulletin(text)
         table = [dict(r) for r in b["track"]]   # this bulletin's table only, before past centres are added
         b["system"]["pdf"] = url
+        # keep IMD's PDF next to the site snapshots, once per bulletin, so a failed map read can be checked later
+        try:
+            sid, no = b["system"].get("id"), b["system"].get("bulletin")
+            if sid and no:
+                keep = ROOT / "data" / "archive" / sid.replace("/", "-") / f"{int(no):03d}" / "bulletin.pdf"
+                if not keep.exists():
+                    keep.parent.mkdir(parents=True, exist_ok=True)
+                    keep.write_bytes(pdf)
+        except Exception as e:
+            print("bulletin pdf not archived:", repr(e))
         prev = data.get("system", {})
         cr = b["system"].get("crossing")
         if cr:
