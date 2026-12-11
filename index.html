@@ -420,11 +420,11 @@ function crossText(){
   if(!c||!c.date||!c.when||!Array.isArray(c.lat)||c.lat.length!==2)return null;
   const day=Date.parse(c.date+'T23:59+05:00');if(!isFinite(day)||day<Date.now())return null;
   let w=c.when,conv=false;
-  w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});
+  w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});if(/\b\d{2}:\d{2}\b/.test(w))conv=true;
   const x=mv(Date.parse(c.date+'T12:00+05:00')),ns=v=>v.toFixed(1)+'°N';
   const lo=Math.min(...c.lat),hi=Math.max(...c.lat),inb=ATOLLS.filter(a=>a.lat>=lo&&a.lat<=hi).sort((p,q)=>p.lat-q.lat).map(a=>a.atoll);
   const nm=D.system.name?'Cyclone '+D.system.name.charAt(0)+D.system.name.slice(1).toLowerCase():'The storm';
-  return `${nm} crossing the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''}${c.near?`, ${c.near}`:''}, on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':''}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
+  return `${nm} ${c.past?'crossed':'crossing'} the Maldives between ${ns(c.lat[0])} and ${ns(c.lat[1])}${inb.length?` (${inb.join(', ')})`:''}${c.near?`, ${c.near}`:''}, on ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':''}${c.wind?`, as a Severe Cyclonic Storm with ${c.wind}`:''}.`;
 }
 function crossing(){$('cross').hidden=true}
 /* headline block built only from IMD's crossing line and track table; falls back to the plain lede when either is missing */
@@ -439,16 +439,24 @@ function imdPlace(){
 const kmBetween=(a,b,c,d)=>Math.hypot((d-b)*111.32*Math.cos((a+c)/2*Math.PI/180),(c-a)*110.57);
 function brief(){
   const c=(MAN()&&MAN().crossing)||(D.system&&D.system.crossing),ct=crossText();
-  if(!c||!ct){$('brief').hidden=true;$('lede').hidden=false;return}
+  if(!c||!ct){
+    const raw=!MAN()&&D.system&&D.system.crossing_text;
+    if(raw&&!c){
+      const nm=D.system.name?D.system.name.charAt(0)+D.system.name.slice(1).toLowerCase():'The storm';
+      $('bK').textContent=`IMD bulletin No. ${BNO()}`;$('bH').hidden=true;
+      $('bT').textContent=`${nm} ${raw}.`;$('bT').hidden=false;$('bB').innerHTML='';$('bD').hidden=true;
+      $('brief').hidden=false;$('lede').hidden=true;return}
+    $('brief').hidden=true;$('lede').hidden=false;return}
+  $('bH').hidden=false;
   const lo=Math.min(...c.lat),hi=Math.max(...c.lat),inb=ATOLLS.filter(a=>a.lat>=lo&&a.lat<=hi).sort((p,q)=>p.lat-q.lat).map(a=>a.atoll),ns=v=>v.toFixed(1)+'°N';
   let at=null;const m=c.near&&c.near.match(/([A-Z][A-Za-z'é]+)\s*$/);
   if(m){const n=m[1];at=ISLE_ATOLL[n]||(ATOLLS.find(a=>a.isle===n)||{}).atoll||null;if(!at&&ISL)for(const [x,a] of ISL.inhabited||[])if(x===n){at=a;break}}
   const vb=c.past?'Crossed':'Crosses',head=c.near?`${vb} ${c.near.replace(/^(?:passing |the )/i,'')}${at?` (${at})`:''}`:`${vb} the Maldives between ${ns(lo)} and ${ns(hi)}`;
   const x=mv(Date.parse(c.date+'T12:00+05:00'));let w=c.when,conv=false;
-  w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});
-  const tp=(D.track||[]).filter(p=>!p.obs&&mv(Date.parse(p.t)).toISOString().slice(0,10)===c.date).sort((p,q)=>Date.parse(p.t)-Date.parse(q.t))[0];
+  w=w.replace(/\b(?:around |about )?noon\b/,()=>{conv=true;return 'about 11:30'}).replace(/\b(?:around |about )?midnight\b/,()=>{conv=true;return 'about 23:30'});if(/\b\d{2}:\d{2}\b/.test(w))conv=true;
+  const tp=(D.track||[]).filter(p=>(c.past?p.obs:!p.obs)&&mv(Date.parse(p.t)).toISOString().slice(0,10)===c.date).sort((p,q)=>c.past?Date.parse(q.t)-Date.parse(p.t):Date.parse(p.t)-Date.parse(q.t))[0];
   const wind=tp&&tp.w?`${tp.cat?tp.cat.charAt(0).toUpperCase()+tp.cat.slice(1).toLowerCase()+', ':''}${String(tp.w).replace('-',' to ')} km/h${tp.g?', gusts '+tp.g+' km/h':''}. `:'';
-  $('bK').textContent=`IMD forecast, bulletin No. ${BNO()}`;
+  $('bK').textContent=`${c.past?'IMD':'IMD forecast,'} bulletin No. ${BNO()}`;
   $('bH').textContent=`${head}, ${WD[x.getUTCDay()]} ${x.getUTCDate()} ${MON[x.getUTCMonth()]}, ${w}${conv?' Maldives time':''}`;$('bT').hidden=true;
   $('bB').innerHTML=`<span>Crossing band ${ns(lo)} to ${ns(hi)}</span><em>${inb.length?`<b>${inb.map(esc).join(', ')}</b>`:''}${wind?`<i>${esc(wind.trim())}</i>`:''}</em>`;
   $('bD').hidden=true;
