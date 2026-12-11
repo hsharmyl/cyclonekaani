@@ -457,7 +457,9 @@ def _band_masks(im):
 
 def _check_masks(masks, H, W):
     ids = sorted(masks)
-    if len(ids) < 2:
+    # a weak system can have only the outer 52-61 km/h area (bulletin 34); a lone other colour is not a wind
+    # area (the green cone of uncertainty on the track page reads as band 2)
+    if len(ids) < 2 and ids != [0]:
         raise BandsError(f"fewer than two band colours found ({ids})")
     if ids != list(range(ids[0], ids[-1] + 1)):
         raise BandsError(f"band colours not contiguous: {ids}")
