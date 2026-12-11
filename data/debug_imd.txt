@@ -28,7 +28,7 @@ https://mausam.imd.gov.in/Forecast/marquee_data/Invitation%20of%20Proposals%20fo
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/22__HINDI_National_Bulletin_No_22-10Dec2026_1130IST1.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/32_National_Bulletin_No_32-11Dec2026_1430IST.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/No_Cyclone5.pdf
-https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_cyclone_advisory_No_23_based_on_0600_UTC_of_11_12_2026.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_cyclone_advisory_No_24_based_on_0900_UTC_of_11_12_2026.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/airports.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/cities.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/districts.pdf
