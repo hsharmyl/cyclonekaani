@@ -251,6 +251,15 @@
    "g": 70,
    "cat": "Deep depression",
    "obs": true
+  },
+  {
+   "t": "2026-12-12T05:30:00+05:30",
+   "lat": 2.6,
+   "lon": 70.5,
+   "w": "45-55",
+   "g": 65,
+   "cat": "Depression",
+   "obs": true
   }
  ]
 }
