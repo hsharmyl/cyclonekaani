@@ -1,9 +1,10 @@
-status 200 bytes 38518
+status 200 bytes 38672
 /Forecast/marquee_data/ विज्ञप्ति 08.12.2026_1796718711.pdf
 /Forecast/marquee_data/ विज्ञप्ति 11.12.2026.pdf
 /Forecast/marquee_data/ विज्ञप्ति 30.11.26.pdf
 /Forecast/marquee_data/37 National Bulletin No 37-12Dec2026_0830IST.pdf
 /Forecast/marquee_data/Press Release 11-12-2026.pdf
+/Forecast/marquee_data/Press Release 12-12-2026.pdf
 /Forecast/marquee_data/Press release 17.10 egovernence.pdf
 /Forecast/marquee_data/Press_release_LRF_DJF_2026-27.pdf
 /Forecast/marquee_data/extended1.pdf
@@ -26,7 +27,7 @@ https://internal.imd.gov.in/section/nhac/dynamic/hmc.pdf
 https://mausam.imd.gov.in/Forecast/marquee_data/Invitation%20of%20Proposals%20for%20Addressing%20Key%20Challenges.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/37_National_Bulletin_No_37-12Dec2026_0830IST.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/No_Cyclone5.pdf
-https://mausam.imd.gov.in/backend/assets/cyclone_pdf/Tropical_cyclone_advisory_No_28_based_on_0000_UTC_of_12_12_2026.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/SPECIAL_TROPICAL_WEATHER_OUTLOOK_based_on_0300_UTC_of_12_12_2026.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/airports.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/cities.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/districts.pdf
