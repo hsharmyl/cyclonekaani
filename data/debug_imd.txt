@@ -25,7 +25,7 @@ https://internal.imd.gov.in/section/nhac/dynamic/hmc.pdf
 https://mausam.imd.gov.in/Forecast/marquee_data/Invitation%20of%20Proposals%20for%20Addressing%20Key%20Challenges.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/39__National_Bulletin_No_39-12Dec2026_1730IST.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/No_Cyclone5.pdf
-https://mausam.imd.gov.in/backend/assets/cyclone_pdf/SPECIAL_TROPICAL_WEATHER_OUTLOOK_based_on_1200_UTC_of_12_12_2026.pdf
+https://mausam.imd.gov.in/backend/assets/cyclone_pdf/SPECIAL_TROPICAL_WEATHER_OUTLOOK_based_on_1800_UTC_of_12_12_2026.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/airports.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/cities.pdf
 https://mausam.imd.gov.in/backend/assets/cyclone_pdf/custom_bulletins/districts.pdf
