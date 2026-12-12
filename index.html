@@ -527,7 +527,8 @@ ${at.length?`<div class="at">${esc(join(at))}</div>`:''}${part.length?`<div clas
 function bandsValid(b){return !!(b&&Array.isArray(b.bands)&&b.bands.length&&b.bands.every(x=>x&&Array.isArray(x.kmh)&&Array.isArray(x.rings)))}
 function bandsOK(){const b=D&&D.imd_bands;return bandsValid(b)&&!!D.system&&b.bulletin===D.system.bulletin}
 // the last band picture that could be read stands in when IMD's latest one cannot be placed
-function MAPB(){if(bandsOK())return D.imd_bands;const p=D&&D.imd_bands_prev;if(!(bandsValid(p)&&D.system&&p.system===D.system.id&&+p.bulletin<+D.system.bulletin&&+D.system.bulletin-p.bulletin<=4))return null;
+const SHOW_BANDS=false;  /* Hussain, 12 Dec: storm has moved away, hide IMD's wind areas everywhere (data is still read) */
+function MAPB(){if(!SHOW_BANDS)return null;if(bandsOK())return D.imd_bands;const p=D&&D.imd_bands_prev;if(!(bandsValid(p)&&D.system&&p.system===D.system.id&&+p.bulletin<+D.system.bulletin&&+D.system.bulletin-p.bulletin<=4))return null;
   /* older areas: drop any band the current bulletin's winds no longer reach (top of IMD's range, latest observed centre onwards) */
   const rows=(D.track||[]).filter(r=>!r.obs),last=(D.track||[]).filter(r=>r.obs).pop();if(last)rows.unshift(last);
   const top=Math.max(0,...rows.map(r=>Math.max(...String(r.w||'').split(/\D+/).filter(Boolean).map(Number))));
