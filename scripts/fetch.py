@@ -233,12 +233,12 @@ def parse_bulletin(text: str) -> dict:
     crossing_text = None
     # where the centre lies now, in IMD's words: "about 80 km west-northwest of Kadhdhoo (Maldives)"
     now = None
-    nm = re.search(r"lay\s+cent(?:e?r)ed\b.{0,400}?\babout\s+(\d+)\s*km\s+([a-z-]+?)\s+of\s+([A-Z][A-Za-z' .-]{1,40}?)\s*\(", flat, re.I | re.S)
+    nm = re.search(r"lay\s+cent(?:e?r)ed\b.{0,400}?\babout\s+(\d+)\s*km\s+([a-z]+(?:-\s*[a-z]+)?)\s+of\s+([A-Z][A-Za-z' .-]{1,40}?)\s*\(", flat, re.I | re.S)
     if nm:
-        now = {"km": int(nm.group(1)), "dir": nm.group(2).lower(), "place": nm.group(3).strip()}
-        mv = re.search(r"moved\s+([a-z-]+?)wards?\b(?:\s+with\s+a\s+speed\s+of\s+(\d+)\s*kmph)?", flat, re.I)
+        now = {"km": int(nm.group(1)), "dir": re.sub(r"-\s+", "-", nm.group(2).lower()), "place": nm.group(3).strip()}
+        mv = re.search(r"moved\s+(?:nearly\s+|mainly\s+)?([a-z]+(?:-\s*[a-z]+)?)wards?\b(?:\s+with\s+a\s+speed\s+of\s+(\d+)\s*kmph)?", flat, re.I)
         if mv:
-            now["moving"] = mv.group(1).lower()
+            now["moving"] = re.sub(r"-\s+", "-", mv.group(1).lower())
             if mv.group(2): now["kmph"] = int(mv.group(2))
     else:
         print("position not parsed")
